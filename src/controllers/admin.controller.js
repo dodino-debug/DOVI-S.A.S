@@ -1,6 +1,7 @@
 const Dashboard = require('../models/dashboard.model');
 const Solicitud = require('../models/solicitud.model');
-const { ESTADO_SOLICITUD } = require('../config/estados');
+const Labor = require('../models/labor.model');
+const { ESTADO_SOLICITUD, ESTADO_LABOR } = require('../config/estados');
 const { validationResult } = require('express-validator');
 const { fechaMinima } = require('../validators/solicitud.validator');
 const { esId, texto, mensajesDeError } = require('../utils/entrada');
@@ -42,14 +43,21 @@ async function verSolicitud(req, res, next) {
 }
 
 async function renderizarSolicitud(res, solicitud, estado = 200, errores = [], formulario = {}) {
-  const historial = await Solicitud.listarHistorial(solicitud.id);
+  const [historial, labores] = await Promise.all([
+    Solicitud.listarHistorial(solicitud.id),
+    Labor.buscarPorSolicitud(solicitud.id)
+  ]);
+  const laborActiva = labores.find((l) => l.estado !== 'CANCELADA') || null;
   res.status(estado).render('pages/admin/solicitud', {
     solicitud,
     historial,
+    labores,
+    laborActiva,
     errores,
     formulario,
     fechaMinima: fechaMinima(),
-    estadoEtiqueta: ESTADO_SOLICITUD[solicitud.estado] || solicitud.estado
+    estadoEtiqueta: ESTADO_SOLICITUD[solicitud.estado] || solicitud.estado,
+    estadoLabor: ESTADO_LABOR
   });
 }
 

@@ -370,3 +370,106 @@ body.portal-cliente::before {
 @media (max-width: 800px) {
   .detalle--compacto { grid-template-columns: 1fr; }
 }
+
+/* Labores y cuadrillas (Fase 2) */
+.insignia--proceso { color: #1d4ed8; background: #e0ecff; }
+.insignia--peligro { color: #9b2c1c; background: #fdecea; }
+
+.boton--peligro { color: #fff; background: #9b2c1c; }
+.boton--peligro:hover,
+.boton--peligro:focus-visible { background: #7f2215; }
+
+.errores--espaciado { margin-top: 24px; }
+
+.bloque-acciones-solicitud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.formulario__fila {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.cuadrilla-grupo {
+  margin: 0 0 18px;
+  padding: 16px;
+  border: 1px solid #d6ddd6;
+  border-radius: 6px;
+}
+
+.cuadrilla-grupo legend {
+  padding: 0 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+}
+
+.cuadrilla-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.formulario .cuadrilla-opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  background: #f8faf8;
+  border: 1px solid #dce3dc;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.formulario .cuadrilla-opcion:hover {
+  border-color: #2d5a27;
+  background: #f1f6f1;
+}
+
+.cuadrilla-opcion__datos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+
+.lista-cuadrilla {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.lista-cuadrilla li {
+  padding: 10px 14px;
+  background: #f8faf8;
+  border: 1px solid #e1e7e1;
+  border-radius: 6px;
+}
+
+.tabla-programables col:nth-child(1) { width: 10%; }
+.tabla-programables col:nth-child(2) { width: 15%; }
+.tabla-programables col:nth-child(3) { width: 24%; }
+.tabla-programables col:nth-child(4) { width: 18%; }
+.tabla-programables col:nth-child(5) { width: 13%; }
+.tabla-programables col:nth-child(6) { width: 20%; }
+
+.tabla-labores col:nth-child(1) { width: 10%; }
+.tabla-labores col:nth-child(2) { width: 13%; }
+.tabla-labores col:nth-child(3) { width: 21%; }
+.tabla-labores col:nth-child(4) { width: 15%; }
+.tabla-labores col:nth-child(5) { width: 17%; }
+.tabla-labores col:nth-child(6) { width: 12%; }
+.tabla-labores col:nth-child(7) { width: 12%; }
+
+@media (max-width: 800px) {
+  .formulario__fila { grid-template-columns: 1fr; gap: 0; }
+}

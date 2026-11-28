@@ -1,0 +1,150 @@
+<%- include('../../../partials/admin-inicio', { titulo: 'Órdenes de Labor', activo: 'labores' }) %>
+
+<%
+  function claseInsigniaLabor(estado) {
+    if (estado === 'COMPLETADA') return 'insignia--ok';
+    if (estado === 'EN PROCESO') return 'insignia--proceso';
+    if (estado === 'CANCELADA') return 'insignia--peligro';
+    return 'insignia--aviso';
+  }
+%>
+
+<section class="encabezado encabezado--accion">
+  <div>
+    <h1>Órdenes de Labor</h1>
+    <p>Programación de trabajos en campo y asignación de cuadrillas</p>
+  </div>
+  <a class="boton boton--grande" href="/admin/labores/nueva">+ Programar Labor</a>
+</section>
+
+<section class="tarjeta tarjeta--espaciada">
+  <div class="tarjeta__cabecera">
+    <h2>Solicitudes listas para programar (<%= solicitudesProgramables.length %>)</h2>
+  </div>
+  <div class="tabla-scroll">
+    <table class="tabla--ancha tabla-programables">
+      <colgroup>
+        <col><col><col><col><col><col>
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Solicitud</th>
+          <th>Estado</th>
+          <th>Cliente / Predio</th>
+          <th>Servicio</th>
+          <th>Fecha deseada</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (solicitudesProgramables.length === 0) { %>
+          <tr><td class="vacio" colspan="6">No hay solicitudes pendientes o aprobadas sin labor programada.</td></tr>
+        <% } else { solicitudesProgramables.forEach(function (s) { %>
+          <tr>
+            <td class="id">#<%= s.id %></td>
+            <td>
+              <span class="insignia <%= s.estado === 'APROBADA' ? 'insignia--ok' : 'insignia--aviso' %>">
+                <%= estadoSolicitud[s.estado] || s.estado %>
+              </span>
+            </td>
+            <td class="cliente">
+              <%= s.cliente %>
+              <span class="dato-secundario"><%= s.predio %></span>
+            </td>
+            <td><%= s.servicio %></td>
+            <td><%= s.fecha_deseada %></td>
+            <td>
+              <div class="acciones">
+                <a class="boton" href="/admin/labores/nueva?solicitud=<%= s.id %>">Programar</a>
+                <a class="boton boton--secundario" href="/admin/solicitudes/<%= s.id %>">Revisar</a>
+              </div>
+            </td>
+          </tr>
+        <% }); } %>
+      </tbody>
+    </table>
+  </div>
+  <div class="tarjeta__nota">
+    <span>Al programar una solicitud pendiente, el sistema la aprueba automáticamente de forma transaccional.</span>
+  </div>
+</section>
+
+<form class="filtros" method="GET" action="/admin/labores">
+  <label>Estado de labor
+    <select name="estado">
+      <option value="ACTIVAS"<%- filtroEstado === 'ACTIVAS' ? ' selected' : '' %>>Activas (Pendiente / En proceso)</option>
+      <option value="TODOS"<%- filtroEstado === 'TODOS' ? ' selected' : '' %>>Todos</option>
+      <% estadosFiltro.forEach(function (e) { %>
+        <option value="<%= e %>"<%- filtroEstado === e ? ' selected' : '' %>><%= estadoLabor[e] || e %></option>
+      <% }) %>
+    </select>
+  </label>
+  <button type="submit" class="boton boton--secundario">Filtrar</button>
+  <% if (filtroEstado !== 'ACTIVAS') { %>
+    <a class="boton boton--secundario" href="/admin/labores">Limpiar</a>
+  <% } %>
+</form>
+
+<section class="tarjeta">
+  <h2>Labores registradas</h2>
+  <div class="tabla-scroll">
+    <table class="tabla--ancha tabla-labores">
+      <colgroup>
+        <col><col><col><col><col><col><col>
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Labor</th>
+          <th>Fecha y hora</th>
+          <th>Cliente / Predio</th>
+          <th>Servicio</th>
+          <th>Cuadrilla</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (labores.length === 0) { %>
+          <tr><td class="vacio" colspan="7">No hay labores registradas con ese filtro.</td></tr>
+        <% } else { labores.forEach(function (l) { %>
+          <tr>
+            <td class="id">
+              #<%= l.id %>
+              <span class="dato-secundario">Sol. #<%= l.solicitud_id %></span>
+            </td>
+            <td>
+              <%= l.fecha_programada %>
+              <span class="dato-secundario"><%= l.hora_programada %></span>
+            </td>
+            <td class="cliente">
+              <%= l.cliente %>
+              <span class="dato-secundario"><%= l.predio %></span>
+            </td>
+            <td><%= l.servicio %></td>
+            <td>
+              <%= l.total_empleados %> <%= l.total_empleados === 1 ? 'empleado' : 'empleados' %>
+              <% if (l.cuadrilla) { %>
+                <span class="dato-secundario"><%= l.cuadrilla %></span>
+              <% } %>
+            </td>
+            <td>
+              <span class="insignia <%= claseInsigniaLabor(l.estado) %>">
+                <%= estadoLabor[l.estado] || l.estado %>
+              </span>
+            </td>
+            <td>
+              <div class="acciones">
+                <a class="boton" href="/admin/labores/<%= l.id %>">Gestionar</a>
+              </div>
+            </td>
+          </tr>
+        <% }); } %>
+      </tbody>
+    </table>
+  </div>
+  <div class="tarjeta__nota">
+    <span>Solo el Administrador puede cancelar una labor. Las cuadrillas se actualizan desde el detalle de cada orden.</span>
+  </div>
+</section>
+
+<%- include('../../../partials/admin-fin') %>

@@ -43,14 +43,14 @@
             <td><%= s.predio %></td>
             <td><%= s.labor %></td>
             <td><%= s.fechaDeseada %></td>
-            <td><a class="boton" href="/admin/solicitudes/<%= s.id %>">Programar Labor</a></td>
+            <td><a class="boton" href="/admin/solicitudes/<%= s.id %>">Revisar solicitud</a></td>
           </tr>
         <% }); } %>
       </tbody>
     </table>
   </div>
   <div class="tarjeta__nota">
-    <span>Seleccione una solicitud para programar la labor.</span>
+    <span>Seleccione una solicitud para revisarla o programar la labor.</span>
     <span class="aviso" data-aviso hidden>No se pudo actualizar. Reintentando…</span>
   </div>
 </section>

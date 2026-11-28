@@ -1,8 +1,19 @@
 <%- include('../../partials/admin-inicio', { titulo: 'Solicitud #' + solicitud.id }) %>
 
-<section class="encabezado">
-  <h1>Solicitud #<%= solicitud.id %></h1>
-  <p><a class="enlace-volver" href="/admin/dashboard">← Volver al tablero</a></p>
+<section class="encabezado encabezado--accion">
+  <div>
+    <h1>Solicitud #<%= solicitud.id %></h1>
+    <p><a class="enlace-volver" href="/admin/dashboard">← Volver al tablero</a></p>
+  </div>
+  <% if (laborActiva) { %>
+    <a class="boton boton--grande" href="/admin/labores/<%= laborActiva.id %>">
+      Ver labor #<%= laborActiva.id %>
+    </a>
+  <% } else if (solicitud.estado === 'APROBADA' || solicitud.estado === 'PENDIENTE') { %>
+    <a class="boton boton--grande" href="/admin/labores/nueva?solicitud=<%= solicitud.id %>">
+      Programar labor
+    </a>
+  <% } %>
 </section>
 
 <section class="tarjeta tarjeta--espaciada">
@@ -28,13 +39,38 @@
   </ul>
 <% } %>
 
+<% if (labores.length) { %>
+  <section class="tarjeta">
+    <h2>Órdenes de labor asociadas</h2>
+    <div class="formulario">
+      <ul class="lista-cuadrilla">
+        <% labores.forEach(function (l) { %>
+          <li>
+            <a class="enlace-volver" href="/admin/labores/<%= l.id %>">
+              <strong>Labor #<%= l.id %></strong>
+            </a>
+            · <%= l.fecha_programada %> <%= l.hora_programada %>
+            · <%= estadoLabor[l.estado] || l.estado %>
+            · <%= l.total_empleados %> <%= l.total_empleados === 1 ? 'empleado' : 'empleados' %>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+  </section>
+<% } %>
+
 <% if (solicitud.estado === 'PENDIENTE') { %>
   <section class="tarjeta formulario">
     <h2>Resolver solicitud</h2>
-    <form method="post" action="/admin/solicitudes/<%= solicitud.id %>/aprobar">
-      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <button type="submit" class="boton">Aprobar</button>
-    </form>
+    <div class="bloque-acciones-solicitud">
+      <form method="post" action="/admin/solicitudes/<%= solicitud.id %>/aprobar">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="boton">Aprobar</button>
+      </form>
+      <a class="boton boton--secundario" href="/admin/labores/nueva?solicitud=<%= solicitud.id %>">
+        Aprobar y programar labor
+      </a>
+    </div>
     <form method="post" action="/admin/solicitudes/<%= solicitud.id %>/reagendar">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <label for="fecha">Nueva fecha</label>

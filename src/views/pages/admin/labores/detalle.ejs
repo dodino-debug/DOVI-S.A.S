@@ -1,0 +1,173 @@
+<%- include('../../../partials/admin-inicio', { titulo: 'Labor #' + labor.id, activo: 'labores' }) %>
+
+<%
+  function claseInsigniaLabor(estado) {
+    if (estado === 'COMPLETADA') return 'insignia--ok';
+    if (estado === 'EN PROCESO') return 'insignia--proceso';
+    if (estado === 'CANCELADA') return 'insignia--peligro';
+    return 'insignia--aviso';
+  }
+  var puedeEditarHorario = labor.estado === 'PENDIENTE';
+  var puedeEditarCuadrilla = labor.estado === 'PENDIENTE' || labor.estado === 'EN PROCESO';
+  var puedeCancelar = labor.estado === 'PENDIENTE' || labor.estado === 'EN PROCESO';
+%>
+
+<section class="encabezado encabezado--accion">
+  <div>
+    <h1>Labor #<%= labor.id %></h1>
+    <p>
+      <a class="enlace-volver" href="/admin/labores">← Volver a labores</a> ·
+      <a class="enlace-volver" href="/admin/solicitudes/<%= labor.solicitud_id %>">Ver solicitud #<%= labor.solicitud_id %></a>
+    </p>
+  </div>
+  <span class="insignia <%= claseInsigniaLabor(labor.estado) %>">
+    <%= estadoLabor[labor.estado] || labor.estado %>
+  </span>
+</section>
+
+<% if (errores.length) { %>
+  <ul class="errores errores--espaciado" role="alert">
+    <% errores.forEach(function (e) { %><li><%= e %></li><% }) %>
+  </ul>
+<% } %>
+
+<section class="tarjeta tarjeta--espaciada">
+  <dl class="detalle">
+    <dt>Estado de la labor</dt>
+    <dd>
+      <span class="insignia <%= claseInsigniaLabor(labor.estado) %>">
+        <%= estadoLabor[labor.estado] || labor.estado %>
+      </span>
+    </dd>
+    <dt>Solicitud</dt>
+    <dd>
+      <a class="enlace-volver" href="/admin/solicitudes/<%= labor.solicitud_id %>">#<%= labor.solicitud_id %></a>
+      (<%= estadoSolicitud[labor.estado_solicitud] || labor.estado_solicitud %>)
+    </dd>
+    <dt>Cliente</dt>
+    <dd>
+      <a class="enlace-volver" href="/admin/clientes/<%= labor.cliente_id %>"><%= labor.cliente %></a>
+      <span class="dato-secundario">Tel: <%= labor.cliente_telefono %></span>
+    </dd>
+    <dt>Predio</dt>
+    <dd>
+      <%= labor.predio %>
+      (<%= Number(labor.area_hectareas).toLocaleString('es-CO', { maximumFractionDigits: 2 }) %> ha)
+    </dd>
+    <dt>Ubicación</dt><dd><%= labor.ubicacion %></dd>
+    <dt>Servicio</dt><dd><%= labor.servicio %></dd>
+    <dt>Fecha programada</dt><dd><%= labor.fecha_programada %> · <%= labor.hora_programada %></dd>
+    <dt>Observaciones</dt>
+    <dd class="detalle__texto"><%= labor.observaciones || 'Sin observaciones' %></dd>
+    <dt>Registrada</dt><dd><%= labor.creada %></dd>
+    <% if (labor.iniciada) { %>
+      <dt>Inicio en campo</dt><dd><%= labor.iniciada %></dd>
+    <% } %>
+    <% if (labor.completada) { %>
+      <dt>Finalizada</dt><dd><%= labor.completada %></dd>
+    <% } %>
+  </dl>
+</section>
+
+<section class="tarjeta">
+  <h2>Cuadrilla asignada (<%= cuadrilla.length %>)</h2>
+  <div class="formulario">
+    <% if (cuadrilla.length === 0) { %>
+      <p class="formulario__dato">Esta labor no tiene empleados asignados.</p>
+    <% } else { %>
+      <ul class="lista-cuadrilla">
+        <% cuadrilla.forEach(function (e) { %>
+          <li>
+            <strong><%= e.nombre %></strong>
+            <% if (e.es_supervisor) { %>
+              <span class="insignia insignia--proceso">SUPERVISOR</span>
+            <% } %>
+            <% if (!e.activo) { %>
+              <span class="insignia insignia--off">INHABILITADO</span>
+            <% } %>
+            <span class="dato-secundario"><%= e.telefono %> · <%= e.correo %></span>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+
+    <% if (puedeEditarCuadrilla) { %>
+      <form method="POST" action="/admin/labores/<%= labor.id %>/cuadrilla" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+        <fieldset class="cuadrilla-grupo">
+          <legend>Actualizar cuadrilla (solo empleados activos)</legend>
+          <% if (empleadosActivos.length === 0) { %>
+            <p class="formulario__dato">No hay empleados activos disponibles.</p>
+          <% } else { %>
+            <div class="cuadrilla-grid">
+              <% empleadosActivos.forEach(function (e) { %>
+                <label class="cuadrilla-opcion">
+                  <input type="checkbox" name="empleados" value="<%= e.id %>"<%- seleccionados.includes(e.id) ? ' checked' : '' %>>
+                  <span class="cuadrilla-opcion__datos">
+                    <strong><%= e.nombre %></strong>
+                    <% if (e.es_supervisor) { %>
+                      <span class="insignia insignia--proceso">SUPERVISOR</span>
+                    <% } %>
+                    <span class="dato-secundario"><%= e.telefono %></span>
+                  </span>
+                </label>
+              <% }) %>
+            </div>
+            <div class="formulario__acciones">
+              <button type="submit" class="boton boton--grande">Guardar cuadrilla</button>
+            </div>
+          <% } %>
+        </fieldset>
+      </form>
+    <% } %>
+  </div>
+</section>
+
+<% if (puedeEditarHorario) { %>
+  <section class="tarjeta tarjeta--form">
+    <h2>Modificar programación</h2>
+    <form class="formulario" method="POST" action="/admin/labores/<%= labor.id %>/programacion" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+      <div class="formulario__fila">
+        <div>
+          <label for="fecha">Fecha programada</label>
+          <input id="fecha" name="fecha" type="date" min="<%= fechaMinima %>"
+                 value="<%= formProgramacion.fecha %>" required>
+        </div>
+        <div>
+          <label for="hora">Hora programada</label>
+          <input id="hora" name="hora" type="time" value="<%= formProgramacion.hora %>" required>
+        </div>
+      </div>
+
+      <label for="observaciones">Observaciones operativas</label>
+      <textarea id="observaciones" name="observaciones" rows="3" maxlength="255"><%= formProgramacion.observaciones %></textarea>
+
+      <div class="formulario__acciones">
+        <button type="submit" class="boton boton--grande">Guardar cambios</button>
+      </div>
+    </form>
+  </section>
+<% } %>
+
+<% if (puedeCancelar) { %>
+  <section class="tarjeta tarjeta--form">
+    <h2>Cancelar labor (solo Administrador)</h2>
+    <form class="formulario" method="POST" action="/admin/labores/<%= labor.id %>/cancelar"
+          data-confirmar="¿Seguro que deseas cancelar la labor #<%= labor.id %>? Si la cancelas podrás programar una nueva orden para la solicitud." novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+      <label for="motivo">Motivo de cancelación</label>
+      <textarea id="motivo" name="motivo" rows="3" maxlength="255" required
+                placeholder="Explica por qué se cancela esta orden de labor"><%= formCancelacion.motivo %></textarea>
+
+      <div class="formulario__acciones">
+        <button type="submit" class="boton boton--peligro">Cancelar labor</button>
+      </div>
+    </form>
+  </section>
+<% } %>
+
+<%- include('../../../partials/admin-fin') %>

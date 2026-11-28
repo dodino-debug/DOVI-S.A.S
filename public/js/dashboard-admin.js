@@ -27,7 +27,7 @@
     var enlace = document.createElement('a');
     enlace.className = 'boton';
     enlace.href = '/admin/solicitudes/' + encodeURIComponent(s.id);
-    enlace.textContent = 'Programar Labor';
+    enlace.textContent = 'Revisar solicitud';
     td.appendChild(enlace);
     tr.appendChild(td);
     return tr;

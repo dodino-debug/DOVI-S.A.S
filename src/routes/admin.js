@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const admin = require('../controllers/admin.controller');
+const labores = require('../controllers/labores.controller');
 const servicios = require('../controllers/servicios.controller');
 const usuarios = require('../controllers/usuarios.controller');
 const clientes = require('../controllers/clientes.controller');
@@ -9,6 +10,12 @@ const { validarUsuarioNuevo, validarUsuarioEdicion } = require('../validators/us
 const { validarCliente } = require('../validators/cliente.validator');
 const { validarPredio } = require('../validators/predio.validator');
 const { validarRechazo, validarFecha } = require('../validators/solicitud.validator');
+const {
+  validarProgramarLabor,
+  validarEditarLabor,
+  validarAsignarCuadrilla,
+  validarCancelarLabor
+} = require('../validators/labor.validator');
 const { validarEstadoActivo } = require('../validators/comun.validator');
 const { requerirRol, requerirRolApi } = require('../middlewares/auth');
 const { evitarCache } = require('../middlewares/cache');
@@ -25,6 +32,14 @@ router.post('/admin/solicitudes/:id/aprobar', admin.resolverSolicitud('APROBADA'
 router.post('/admin/solicitudes/:id/rechazar', validarRechazo, admin.resolverSolicitud('RECHAZADA'));
 router.post('/admin/solicitudes/:id/reagendar', validarFecha, admin.resolverSolicitud('REAGENDADA'));
 router.get('/admin/reportes', admin.reportes);
+
+router.get('/admin/labores', labores.lista);
+router.get('/admin/labores/nueva', labores.formularioNueva);
+router.post('/admin/labores', validarProgramarLabor, labores.crear);
+router.get('/admin/labores/:id', labores.detalle);
+router.post('/admin/labores/:id/programacion', validarEditarLabor, labores.actualizarProgramacion);
+router.post('/admin/labores/:id/cuadrilla', validarAsignarCuadrilla, labores.actualizarCuadrilla);
+router.post('/admin/labores/:id/cancelar', validarCancelarLabor, labores.cancelar);
 
 router.get('/admin/clientes', clientes.lista);
 router.get('/admin/clientes/nuevo', clientes.formularioNuevo);
