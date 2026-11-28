@@ -140,6 +140,17 @@ CREATE TABLE IF NOT EXISTS labor_empleado (
 );
 CREATE INDEX IF NOT EXISTS idx_labor_empleado_empleado ON labor_empleado (id_empleado);
 
+-- [+] Novedades y reportes de avance en campo (RF10)
+CREATE TABLE IF NOT EXISTS labor_novedades (
+  id_novedad     SERIAL PRIMARY KEY,
+  id_labor       INTEGER NOT NULL REFERENCES labores(id_labor) ON DELETE CASCADE,
+  id_empleado    INTEGER NOT NULL REFERENCES usuarios(id_usuario),
+  comentario     VARCHAR(255) NOT NULL CHECK (BTRIM(comentario) <> ''),
+  fecha_registro TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_labor_novedades_labor
+  ON labor_novedades (id_labor, id_novedad DESC);
+
 -- [+] Notificaciones internas (RF13)
 CREATE TABLE IF NOT EXISTS notificaciones (
   id_notificacion SERIAL PRIMARY KEY,

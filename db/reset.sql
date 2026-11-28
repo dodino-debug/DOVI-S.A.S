@@ -8,6 +8,7 @@ DROP TABLE IF EXISTS
   password_reset_tokens,
   supervisor_empleado,
   empleados_supervisor,
+  labor_novedades,
   labor_empleado,
   labores,
   solicitud_historial,
