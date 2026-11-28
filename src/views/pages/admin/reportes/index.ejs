@@ -1,0 +1,157 @@
+<%- include('../../../partials/admin-inicio', { titulo: 'Reportes e Historial', activo: 'reportes' }) %>
+
+<%
+  function claseInsigniaLabor(estado) {
+    if (estado === 'COMPLETADA') return 'insignia--ok';
+    if (estado === 'EN PROCESO') return 'insignia--proceso';
+    if (estado === 'CANCELADA') return 'insignia--peligro';
+    return 'insignia--aviso';
+  }
+%>
+
+<section class="encabezado encabezado--accion">
+  <div>
+    <h1>Historial Consolidado y Reportes Operativos</h1>
+    <p>Consulta de labores por rango de fechas, estado, cliente, finca o empleado</p>
+  </div>
+  <% if (urlCsv) { %>
+    <a class="boton boton--grande" href="<%= urlCsv %>">Exportar CSV</a>
+  <% } %>
+</section>
+
+<form class="filtros filtros--reporte" method="GET" action="/admin/reportes" novalidate>
+  <label>Desde
+    <input type="date" name="desde" value="<%= filtros.desde %>">
+  </label>
+  <label>Hasta
+    <input type="date" name="hasta" value="<%= filtros.hasta %>">
+  </label>
+  <label>Estado
+    <select name="estado">
+      <option value="">Todos</option>
+      <% estadosReporte.forEach(function (e) { %>
+        <option value="<%= e %>"<%- filtros.estado === e ? ' selected' : '' %>><%= estadoLabor[e] || e %></option>
+      <% }) %>
+    </select>
+  </label>
+  <label>Cliente
+    <select name="cliente">
+      <option value="">Todos</option>
+      <% catalogos.clientes.forEach(function (c) { %>
+        <option value="<%= c.id %>"<%- filtros.cliente === String(c.id) ? ' selected' : '' %>><%= c.nombre %></option>
+      <% }) %>
+    </select>
+  </label>
+  <label>Finca / Predio
+    <select name="finca">
+      <option value="">Todas</option>
+      <% catalogos.fincas.forEach(function (f) { %>
+        <option value="<%= f.id %>"<%- filtros.finca === String(f.id) ? ' selected' : '' %>><%= f.nombre %> (<%= f.cliente %>)</option>
+      <% }) %>
+    </select>
+  </label>
+  <label>Empleado
+    <select name="empleado">
+      <option value="">Todos</option>
+      <% catalogos.empleados.forEach(function (e) { %>
+        <option value="<%= e.id %>"<%- filtros.empleado === String(e.id) ? ' selected' : '' %>><%= e.nombre %></option>
+      <% }) %>
+    </select>
+  </label>
+  <div class="filtros__acciones">
+    <button type="submit" class="boton">Aplicar filtros</button>
+    <a class="boton boton--secundario" href="/admin/reportes">Limpiar</a>
+  </div>
+</form>
+
+<% if (errores.length) { %>
+  <ul class="errores errores--espaciado" role="alert">
+    <% errores.forEach(function (e) { %><li><%= e %></li><% }) %>
+  </ul>
+<% } %>
+
+<section class="metricas metricas--reporte" aria-label="Métricas consolidadas">
+  <article class="metrica metrica--compacta">
+    <p class="metrica__etiqueta">Total de Labores</p>
+    <p class="metrica__valor"><%= resumen.total %></p>
+  </article>
+  <article class="metrica metrica--compacta">
+    <p class="metrica__etiqueta">Completadas</p>
+    <p class="metrica__valor"><%= resumen.completadas %></p>
+    <p class="dato-secundario">
+      <%= Number(resumen.hectareas_completadas).toLocaleString('es-CO', { maximumFractionDigits: 2 }) %> ha atendidas
+    </p>
+  </article>
+  <article class="metrica metrica--compacta">
+    <p class="metrica__etiqueta">En Proceso</p>
+    <p class="metrica__valor"><%= resumen.en_proceso %></p>
+  </article>
+  <article class="metrica metrica--compacta">
+    <p class="metrica__etiqueta">Canceladas</p>
+    <p class="metrica__valor"><%= resumen.canceladas %></p>
+  </article>
+</section>
+
+<section class="tarjeta">
+  <div class="tarjeta__cabecera">
+    <h2>Tabla consolidada (<%= registros.length %>)</h2>
+  </div>
+  <div class="tabla-scroll">
+    <table class="tabla--ancha tabla-reportes">
+      <colgroup>
+        <col><col><col><col><col><col><col><col>
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Labor</th>
+          <th>Programada</th>
+          <th>Cliente / Predio</th>
+          <th>Servicio</th>
+          <th>Cuadrilla</th>
+          <th>Estado</th>
+          <th>Inicio / Fin real</th>
+          <th>Acción</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (registros.length === 0) { %>
+          <tr><td class="vacio" colspan="8">No hay labores que coincidan con los filtros seleccionados.</td></tr>
+        <% } else { registros.forEach(function (r) { %>
+          <tr>
+            <td class="id">
+              #<%= r.id %>
+              <span class="dato-secundario">Sol. #<%= r.solicitud_id %></span>
+            </td>
+            <td>
+              <%= r.fecha_programada %>
+              <span class="dato-secundario"><%= r.hora_programada %></span>
+            </td>
+            <td class="cliente">
+              <%= r.cliente %>
+              <span class="dato-secundario"><%= r.predio %> (<%= Number(r.area_hectareas).toLocaleString('es-CO', { maximumFractionDigits: 2 }) %> ha)</span>
+            </td>
+            <td><%= r.servicio %></td>
+            <td><%= r.cuadrilla || 'Sin asignar' %></td>
+            <td>
+              <span class="insignia <%= claseInsigniaLabor(r.estado) %>">
+                <%= estadoLabor[r.estado] || r.estado %>
+              </span>
+            </td>
+            <td>
+              <span class="dato-secundario">Ini: <%= r.iniciada || '—' %></span>
+              <span class="dato-secundario">Fin: <%= r.completada || '—' %></span>
+            </td>
+            <td>
+              <a class="boton boton--secundario" href="/admin/labores/<%= r.id %>">Ver</a>
+            </td>
+          </tr>
+        <% }) } %>
+      </tbody>
+    </table>
+  </div>
+  <div class="tarjeta__nota">
+    <span>El archivo CSV se genera con los mismos filtros activos y sanitización preventiva contra inyección de fórmulas.</span>
+  </div>
+</section>
+
+<%- include('../../../partials/admin-fin') %>

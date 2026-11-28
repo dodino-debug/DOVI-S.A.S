@@ -473,3 +473,125 @@ body.portal-cliente::before {
 @media (max-width: 800px) {
   .formulario__fila { grid-template-columns: 1fr; gap: 0; }
 }
+
+/* Reportes consolidados y notificaciones (Fase 4) */
+.barra__notif {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.contador-notif {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: #c2410c;
+  border-radius: 999px;
+}
+
+.filtros--reporte {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  align-items: end;
+  gap: 14px;
+}
+
+.filtros--reporte input {
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 15px;
+  color: #333;
+  background: #fff;
+  border: 1px solid #d6ddd6;
+  border-radius: 6px;
+}
+
+.filtros__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.metricas--reporte {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.metrica--compacta {
+  min-height: 128px;
+  padding: 18px 22px;
+}
+
+.tabla-reportes col:nth-child(1) { width: 9%; }
+.tabla-reportes col:nth-child(2) { width: 12%; }
+.tabla-reportes col:nth-child(3) { width: 20%; }
+.tabla-reportes col:nth-child(4) { width: 14%; }
+.tabla-reportes col:nth-child(5) { width: 14%; }
+.tabla-reportes col:nth-child(6) { width: 11%; }
+.tabla-reportes col:nth-child(7) { width: 13%; }
+.tabla-reportes col:nth-child(8) { width: 7%; }
+
+.notif-vacio {
+  margin: 0;
+  color: #6b6f6b;
+}
+
+.notif-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.notif-item {
+  padding: 14px 16px;
+  background: #f8faf8;
+  border: 1px solid #dfe6df;
+  border-radius: 8px;
+}
+
+.notif-item--nueva {
+  background: #f2f8f3;
+  border-left: 4px solid #2d5a27;
+}
+
+.notif-item__cabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.notif-item__fecha {
+  font-size: 12px;
+  color: #6b6f6b;
+}
+
+.notif-item__mensaje {
+  margin: 6px 0 12px;
+  font-size: 14px;
+  color: #444;
+}
+
+.notif-item__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.notif-item__acciones form { margin: 0; }
+
+@media (max-width: 1000px) {
+  .metricas--reporte { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 600px) {
+  .metricas--reporte { grid-template-columns: 1fr; }
+}

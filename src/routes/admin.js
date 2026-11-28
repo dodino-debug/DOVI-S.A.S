@@ -1,6 +1,7 @@
 const router = require('express').Router();
 const admin = require('../controllers/admin.controller');
 const labores = require('../controllers/labores.controller');
+const reportes = require('../controllers/reportes.controller');
 const servicios = require('../controllers/servicios.controller');
 const usuarios = require('../controllers/usuarios.controller');
 const clientes = require('../controllers/clientes.controller');
@@ -17,6 +18,7 @@ const {
   validarCancelarLabor
 } = require('../validators/labor.validator');
 const { validarEstadoActivo } = require('../validators/comun.validator');
+const { validarFiltrosReporte } = require('../validators/reporte.validator');
 const { requerirRol, requerirRolApi } = require('../middlewares/auth');
 const { evitarCache } = require('../middlewares/cache');
 const setAdminMenu = require('../middlewares/adminMenu');
@@ -31,7 +33,8 @@ router.get('/admin/solicitudes/:id', admin.verSolicitud);
 router.post('/admin/solicitudes/:id/aprobar', admin.resolverSolicitud('APROBADA'));
 router.post('/admin/solicitudes/:id/rechazar', validarRechazo, admin.resolverSolicitud('RECHAZADA'));
 router.post('/admin/solicitudes/:id/reagendar', validarFecha, admin.resolverSolicitud('REAGENDADA'));
-router.get('/admin/reportes', admin.reportes);
+router.get('/admin/reportes', validarFiltrosReporte, reportes.mostrar);
+router.get('/admin/reportes/csv', validarFiltrosReporte, reportes.exportarCsv);
 
 router.get('/admin/labores', labores.lista);
 router.get('/admin/labores/nueva', labores.formularioNueva);

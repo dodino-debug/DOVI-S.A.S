@@ -1,6 +1,7 @@
 const Dashboard = require('../models/dashboard.model');
 const Solicitud = require('../models/solicitud.model');
 const Labor = require('../models/labor.model');
+const notificacionesService = require('../services/notificaciones.service');
 const { ESTADO_SOLICITUD, ESTADO_LABOR } = require('../config/estados');
 const { validationResult } = require('express-validator');
 const { fechaMinima } = require('../validators/solicitud.validator');
@@ -93,6 +94,12 @@ function resolverSolicitud(accion) {
         ], formulario);
       }
 
+      await notificacionesService.notificarResolucionSolicitud({
+        solicitudId: id,
+        accion,
+        motivo
+      });
+
       res.redirigir(`/admin/solicitudes/${id}`, 'ok', CONFIRMACION[accion]);
     } catch (error) {
       next(error);
@@ -100,8 +107,4 @@ function resolverSolicitud(accion) {
   };
 }
 
-function reportes(req, res) {
-  res.render('pages/admin/proximamente', { titulo: 'Reportes' });
-}
-
-module.exports = { mostrarDashboard, datosDashboard, verSolicitud, resolverSolicitud, reportes };
+module.exports = { mostrarDashboard, datosDashboard, verSolicitud, resolverSolicitud };
