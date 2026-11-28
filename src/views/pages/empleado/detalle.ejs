@@ -1,0 +1,158 @@
+<%- include('../../partials/empleado-inicio', { titulo: 'Labor #' + labor.id, seccion: 'labores' }) %>
+
+<%
+  function claseBadge(estado) {
+    if (estado === 'COMPLETADA') return 'badge--ok';
+    if (estado === 'EN PROCESO') return 'badge--proceso';
+    if (estado === 'CANCELADA') return 'badge--peligro';
+    return 'badge--pendiente';
+  }
+%>
+
+<p class="volver-linea">
+  <a class="enlace-volver" href="/empleado/labores">← Volver a mis labores</a>
+</p>
+
+<section class="campo-cabecera campo-cabecera--detalle">
+  <div>
+    <h1>Labor #<%= labor.id %></h1>
+    <p class="campo-subtitulo"><%= labor.servicio %></p>
+  </div>
+  <span class="badge badge--grande <%= claseBadge(labor.estado) %>">
+    <%= etiquetaEstado[labor.estado] || labor.estado %>
+  </span>
+</section>
+
+<% if (errores.length) { %>
+  <ul class="aviso aviso--error lista-errores" role="alert">
+    <% errores.forEach(function (e) { %><li><%= e %></li><% }) %>
+  </ul>
+<% } %>
+
+<section class="card">
+  <h2 class="card__titulo">Información de la orden</h2>
+  <dl class="detalle-movil">
+    <div>
+      <dt>Fecha y hora programada</dt>
+      <dd><%= labor.fecha_programada %> · <%= labor.hora_programada %></dd>
+    </div>
+    <div>
+      <dt>Predio</dt>
+      <dd><%= labor.predio %> (<%= Number(labor.area_hectareas).toLocaleString('es-CO', { maximumFractionDigits: 2 }) %> ha)</dd>
+    </div>
+    <div>
+      <dt>Ubicación</dt>
+      <dd><%= labor.ubicacion %></dd>
+    </div>
+    <div>
+      <dt>Cliente</dt>
+      <dd>
+        <%= labor.cliente %> ·
+        <a class="enlace-tel" href="tel:<%= labor.cliente_telefono %>"><%= labor.cliente_telefono %></a>
+      </dd>
+    </div>
+    <div>
+      <dt>Indicaciones operativas</dt>
+      <dd class="texto-pre"><%= labor.observaciones || 'Sin indicaciones adicionales.' %></dd>
+    </div>
+    <% if (labor.iniciada) { %>
+      <div>
+        <dt>Iniciada en campo</dt>
+        <dd><%= labor.iniciada %></dd>
+      </div>
+    <% } %>
+    <% if (labor.completada) { %>
+      <div>
+        <dt>Finalizada en campo</dt>
+        <dd><%= labor.completada %></dd>
+      </div>
+    <% } %>
+  </dl>
+</section>
+
+<% if (labor.estado === 'PENDIENTE') { %>
+  <section class="card card--accion">
+    <h2 class="card__titulo">Ejecución en campo</h2>
+    <p class="card__ayuda">
+      Cuando llegues al predio y empieces el trabajo, presiona el botón para iniciar la labor y registrar la hora real de inicio.
+    </p>
+    <form method="POST" action="/empleado/labores/<%= labor.id %>/iniciar">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button type="submit" class="btn btn--primario btn--xl">Iniciar labor</button>
+    </form>
+  </section>
+<% } else if (labor.estado === 'EN PROCESO') { %>
+  <section class="card card--accion">
+    <h2 class="card__titulo">Registrar novedad o avance</h2>
+    <form method="POST" action="/empleado/labores/<%= labor.id %>/novedades" class="form-movil" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label for="comentario-novedad">Novedad de campo (3 a 255 caracteres)</label>
+      <textarea id="comentario-novedad" name="comentario" rows="3" maxlength="255" required
+                placeholder="Ej. Avance del 50%, lluvia leve, novedad de maquinaria o lote..."><%= formNovedad %></textarea>
+      <button type="submit" class="btn btn--secundario">Guardar novedad</button>
+    </form>
+  </section>
+
+  <section class="card card--accion">
+    <h2 class="card__titulo">Finalizar labor</h2>
+    <p class="card__ayuda">
+      Al finalizar se registra la hora de cierre y la labor no podrá reabrirse.
+    </p>
+    <form method="POST" action="/empleado/labores/<%= labor.id %>/finalizar" class="form-movil"
+          data-confirmar="¿Confirmas que la labor #<%= labor.id %> está terminada? No podrás reabrirla después." novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label for="comentario-cierre">Observación final (opcional)</label>
+      <textarea id="comentario-cierre" name="comentario" rows="3" maxlength="255"
+                placeholder="Resumen breve del trabajo completado"><%= formCierre %></textarea>
+      <button type="submit" class="btn btn--exito btn--xl">Finalizar labor</button>
+    </form>
+  </section>
+<% } else if (labor.estado === 'COMPLETADA') { %>
+  <section class="card card--estado">
+    <p class="aviso aviso--ok aviso--sin-margen">
+      Esta labor fue finalizada el <%= labor.completada || 'registro cerrado' %> y es de solo lectura.
+    </p>
+  </section>
+<% } else { %>
+  <section class="card card--estado">
+    <p class="aviso aviso--error aviso--sin-margen">
+      Esta labor fue cancelada por administración y no admite cambios.
+    </p>
+  </section>
+<% } %>
+
+<section class="card">
+  <h2 class="card__titulo">Cuadrilla asignada (<%= cuadrilla.length %>)</h2>
+  <ul class="cuadrilla-movil">
+    <% cuadrilla.forEach(function (c) { %>
+      <li>
+        <strong><%= c.nombre %><%= c.id === usuario.id ? ' (tú)' : '' %></strong>
+        <% if (c.es_supervisor) { %>
+          <span class="badge badge--proceso">Supervisor</span>
+        <% } %>
+        <span class="dato-muted"><%= c.telefono %></span>
+      </li>
+    <% }) %>
+  </ul>
+</section>
+
+<section class="card">
+  <h2 class="card__titulo">Bitácora de novedades (<%= novedades.length %>)</h2>
+  <% if (novedades.length === 0) { %>
+    <p class="card__ayuda">Todavía no hay novedades registradas en esta labor.</p>
+  <% } else { %>
+    <ul class="novedades-lista">
+      <% novedades.forEach(function (n) { %>
+        <li class="novedad-item">
+          <div class="novedad-item__top">
+            <strong><%= n.autor %></strong>
+            <span class="dato-muted"><%= n.registrada %></span>
+          </div>
+          <p class="texto-pre"><%= n.comentario %></p>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+
+<%- include('../../partials/empleado-fin') %>

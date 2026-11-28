@@ -1,0 +1,108 @@
+<%- include('../../partials/empleado-inicio', { titulo: 'Mis labores', seccion: 'labores' }) %>
+
+<%
+  function claseBadge(estado) {
+    if (estado === 'COMPLETADA') return 'badge--ok';
+    if (estado === 'EN PROCESO') return 'badge--proceso';
+    if (estado === 'CANCELADA') return 'badge--peligro';
+    return 'badge--pendiente';
+  }
+%>
+
+<section class="campo-cabecera">
+  <h1>Mis labores asignadas</h1>
+</section>
+
+<nav class="filtros-movil" aria-label="Filtrar labores por estado">
+  <a href="/empleado/labores?estado=ACTIVAS"
+     class="filtro-pill<%- filtroEstado === 'ACTIVAS' ? ' filtro-pill--activo' : '' %>">
+    Activas
+  </a>
+  <a href="/empleado/labores?estado=FINALIZADA"
+     class="filtro-pill<%- filtroEstado === 'COMPLETADA' ? ' filtro-pill--activo' : '' %>">
+    Finalizadas
+  </a>
+  <a href="/empleado/labores?estado=TODOS"
+     class="filtro-pill<%- filtroEstado === 'TODOS' ? ' filtro-pill--activo' : '' %>">
+    Todas
+  </a>
+</nav>
+
+<% if (labores.length === 0) { %>
+  <section class="card card--vacia">
+    <p>
+      <% if (filtroEstado === 'ACTIVAS') { %>
+        No tienes labores pendientes ni en proceso por ahora.
+      <% } else if (filtroEstado === 'COMPLETADA') { %>
+        Aún no tienes labores finalizadas registradas.
+      <% } else { %>
+        Todavía no tienes labores asignadas.
+      <% } %>
+    </p>
+  </section>
+<% } else { %>
+  <section class="lista-labores" aria-label="Listado de labores">
+    <% labores.forEach(function (l) { %>
+      <article class="card labor-card">
+        <div class="labor-card__top">
+          <div class="labor-card__ids">
+            <span class="labor-card__num">Labor #<%= l.id %></span>
+            <% if (l.es_hoy) { %>
+              <span class="badge badge--hoy">HOY</span>
+            <% } %>
+          </div>
+          <span class="badge <%= claseBadge(l.estado) %>">
+            <%= etiquetaEstado[l.estado] || l.estado %>
+          </span>
+        </div>
+
+        <h2 class="labor-card__titulo"><%= l.servicio %></h2>
+
+        <dl class="labor-card__meta">
+          <div>
+            <dt>Fecha y hora</dt>
+            <dd><%= l.fecha_programada %> · <%= l.hora_programada %></dd>
+          </div>
+          <div>
+            <dt>Predio</dt>
+            <dd><%= l.predio %> (<%= Number(l.area_hectareas).toLocaleString('es-CO', { maximumFractionDigits: 2 }) %> ha)</dd>
+          </div>
+          <div>
+            <dt>Ubicación</dt>
+            <dd><%= l.ubicacion %></dd>
+          </div>
+          <div>
+            <dt>Cliente / Cuadrilla</dt>
+            <dd><%= l.cliente %> · <%= l.total_empleados %> <%= l.total_empleados === 1 ? 'persona' : 'personas' %></dd>
+          </div>
+        </dl>
+
+        <a class="btn btn--primario" href="/empleado/labores/<%= l.id %>">
+          <%= l.estado === 'PENDIENTE' ? 'Ver e iniciar labor' : l.estado === 'EN PROCESO' ? 'Reportar avance / Finalizar' : 'Ver detalle' %>
+        </a>
+      </article>
+    <% }) %>
+  </section>
+<% } %>
+
+<% if (usuario.esSupervisor && laboresEquipo.length > 0) { %>
+  <section class="card equipo-card" aria-labelledby="titulo-equipo">
+    <h2 id="titulo-equipo" class="card__titulo">Avance de mi equipo (<%= laboresEquipo.length %>)</h2>
+    <ul class="equipo-lista">
+      <% laboresEquipo.forEach(function (e) { %>
+        <li class="equipo-item">
+          <div class="equipo-item__top">
+            <strong>Labor #<%= e.id %> · <%= e.servicio %></strong>
+            <span class="badge <%= claseBadge(e.estado) %>">
+              <%= etiquetaEstado[e.estado] || e.estado %>
+            </span>
+          </div>
+          <p class="equipo-item__detalle"><%= e.predio %> · <%= e.fecha_programada %> <%= e.hora_programada %></p>
+          <p class="equipo-item__integrantes">Equipo: <%= e.integrantes %></p>
+        </li>
+      <% }) %>
+    </ul>
+  </section>
+<% } %>
+
+<%- include('../../partials/empleado-fin') %>

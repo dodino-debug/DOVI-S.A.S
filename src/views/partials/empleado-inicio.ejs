@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= locals.titulo ? titulo + ' | ' : '' %>DOVI S.A.S. | Campo</title>
+  <link rel="icon" href="/img/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/img/favicon-16.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/empleado.css">
+</head>
+<body class="campo">
+  <header class="campo-barra">
+    <div class="campo-contenedor campo-barra__interior">
+      <a class="campo-marca" href="/empleado/labores">
+        <img src="/img/icon-192.png" width="38" height="38" alt="">
+        <span>DOVI Campo</span>
+      </a>
+      <nav class="campo-nav" aria-label="Menú empleado">
+        <a href="/empleado/labores"<%- locals.seccion === 'labores' ? ' aria-current="page"' : '' %>>Labores</a>
+        <a href="/cambiar-clave">Clave</a>
+        <form method="POST" action="/logout">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button type="submit" class="campo-nav__salir">Salir</button>
+        </form>
+      </nav>
+    </div>
+  </header>
+
+  <main class="campo-contenedor campo-main">
+    <div class="campo-usuario">
+      <span><%= usuario.nombre %></span>
+      <% if (usuario.esSupervisor) { %>
+        <span class="badge badge--proceso">Supervisor</span>
+      <% } %>
+    </div>
+
+    <% if (locals.flash) { %>
+      <p class="aviso aviso--<%= flash.tipo %>" role="status"><%= flash.texto %></p>
+    <% } %>

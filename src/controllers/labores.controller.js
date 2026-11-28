@@ -32,9 +32,10 @@ async function renderizarNueva(res, estado = 200, formulario = {}, errores = [])
 }
 
 async function renderizarDetalle(res, labor, estado = 200, errores = [], formularios = {}) {
-  const [cuadrilla, empleadosActivos] = await Promise.all([
+  const [cuadrilla, empleadosActivos, novedades] = await Promise.all([
     Labor.listarCuadrilla(labor.id),
-    Labor.listarEmpleadosActivos()
+    Labor.listarEmpleadosActivos(),
+    Labor.listarNovedades(labor.id)
   ]);
 
   const seleccionados = Array.isArray(formularios.empleados)
@@ -45,6 +46,7 @@ async function renderizarDetalle(res, labor, estado = 200, errores = [], formula
     labor,
     cuadrilla,
     empleadosActivos,
+    novedades,
     seleccionados,
     errores,
     fechaMinima: fechaMinima(),

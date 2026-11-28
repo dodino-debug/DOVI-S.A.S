@@ -124,6 +124,28 @@
   </div>
 </section>
 
+<section class="tarjeta">
+  <h2>Novedades reportadas en campo (<%= novedades.length %>)</h2>
+  <div class="formulario">
+    <% if (novedades.length === 0) { %>
+      <p class="formulario__dato">Aún no se han registrado novedades de campo para esta labor.</p>
+    <% } else { %>
+      <ul class="lista-cuadrilla">
+        <% novedades.forEach(function (n) { %>
+          <li>
+            <strong><%= n.autor %></strong>
+            <% if (n.es_supervisor) { %>
+              <span class="insignia insignia--proceso">SUPERVISOR</span>
+            <% } %>
+            <span class="dato-secundario"><%= n.registrada %></span>
+            <p class="detalle__texto"><%= n.comentario %></p>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </div>
+</section>
+
 <% if (puedeEditarHorario) { %>
   <section class="tarjeta tarjeta--form">
     <h2>Modificar programación</h2>

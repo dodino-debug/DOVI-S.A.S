@@ -138,9 +138,68 @@ async function cancelarLabor({ laborId, motivo }) {
   });
 }
 
+async function iniciarLaborEmpleado({ laborId, empleadoId }) {
+  return Labor.ejecutarEnTransaccion(async (db) => {
+    const labor = await Labor.bloquearLaborDeEmpleado(db, laborId, empleadoId);
+    if (!labor) return null;
+
+    if (labor.estado !== 'PENDIENTE') {
+      throw errorNegocio(
+        'Solo se puede iniciar una labor que se encuentre en estado Pendiente.',
+        409
+      );
+    }
+
+    await Labor.iniciarLaborEnCampo(db, laborId);
+    return labor;
+  });
+}
+
+async function registrarNovedadEmpleado({ laborId, empleadoId, comentario }) {
+  return Labor.ejecutarEnTransaccion(async (db) => {
+    const labor = await Labor.bloquearLaborDeEmpleado(db, laborId, empleadoId);
+    if (!labor) return null;
+
+    if (labor.estado !== 'EN PROCESO') {
+      throw errorNegocio(
+        'Solo se pueden registrar novedades de campo mientras la labor esté En proceso.',
+        409
+      );
+    }
+
+    await Labor.insertarNovedad(db, { laborId, empleadoId, comentario });
+    return labor;
+  });
+}
+
+async function finalizarLaborEmpleado({ laborId, empleadoId, comentario }) {
+  return Labor.ejecutarEnTransaccion(async (db) => {
+    const labor = await Labor.bloquearLaborDeEmpleado(db, laborId, empleadoId);
+    if (!labor) return null;
+
+    if (labor.estado !== 'EN PROCESO') {
+      throw errorNegocio(
+        labor.estado === 'PENDIENTE'
+          ? 'Debes iniciar la labor antes de poder finalizarla.'
+          : 'Esta labor ya está finalizada o cancelada y no puede modificarse.',
+        409
+      );
+    }
+
+    await Labor.finalizarLaborEnCampo(db, laborId);
+    if (comentario) {
+      await Labor.insertarNovedad(db, { laborId, empleadoId, comentario });
+    }
+    return labor;
+  });
+}
+
 module.exports = {
   programarLabor,
   actualizarProgramacion,
   actualizarCuadrilla,
-  cancelarLabor
+  cancelarLabor,
+  iniciarLaborEmpleado,
+  registrarNovedadEmpleado,
+  finalizarLaborEmpleado
 };

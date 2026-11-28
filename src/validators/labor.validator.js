@@ -63,10 +63,29 @@ const validarCancelarLabor = [
     .isLength({ min: 3, max: 255 })
 ];
 
+const validarNovedadCampo = [
+  body('comentario', 'Ingresa una novedad de campo de 3 a 255 caracteres.')
+    .isString()
+    .bail()
+    .trim()
+    .isLength({ min: 3, max: 255 })
+];
+
+const validarFinalizarLabor = [
+  body('comentario', 'La nota de cierre no puede superar los 255 caracteres.')
+    .optional({ values: 'falsy' })
+    .isString()
+    .bail()
+    .trim()
+    .isLength({ max: 255 })
+];
+
 module.exports = {
   validarProgramarLabor,
   validarEditarLabor,
   validarAsignarCuadrilla,
   validarCancelarLabor,
+  validarNovedadCampo,
+  validarFinalizarLabor,
   normalizarListaEmpleados
 };

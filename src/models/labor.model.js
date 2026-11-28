@@ -163,6 +163,121 @@ async function listarEmpleadosActivos() {
   return rows;
 }
 
+/* ---------- Consultas del portal móvil de empleados (RF09 y RF10) ---------- */
+
+async function listarPorEmpleado(empleadoId, { estado }) {
+  const { rows } = await pool.query(
+    `SELECT l.id_labor AS id,
+            l.id_solicitud AS solicitud_id,
+            TO_CHAR(l.fecha_programada, 'YYYY-MM-DD') AS fecha_programada,
+            TO_CHAR(l.hora_programada, 'HH24:MI') AS hora_programada,
+            l.estado_labor AS estado,
+            COALESCE(l.observaciones, '') AS observaciones,
+            (l.fecha_programada = (NOW() AT TIME ZONE 'America/Bogota')::date) AS es_hoy,
+            c.nombre_completo AS cliente,
+            f.nombre_predio AS predio,
+            f.ubicacion,
+            f.hectareas AS area_hectareas,
+            sv.nombre_servicio AS servicio,
+            (SELECT COUNT(*)::int FROM labor_empleado x WHERE x.id_labor = l.id_labor) AS total_empleados
+       FROM labor_empleado le
+       JOIN labores l ON l.id_labor = le.id_labor
+       JOIN solicitudes s ON s.id_solicitud = l.id_solicitud
+       JOIN usuarios c ON c.id_usuario = s.id_cliente
+       JOIN fincas f ON f.id_finca = s.id_finca
+       JOIN servicios sv ON sv.id_servicio = s.id_servicio
+      WHERE le.id_empleado = $1
+        AND (
+          $2::text = 'TODOS'
+          OR ($2::text = 'ACTIVAS' AND l.estado_labor IN ('PENDIENTE', 'EN PROCESO'))
+          OR l.estado_labor = $2::text
+        )
+      ORDER BY CASE l.estado_labor
+                 WHEN 'EN PROCESO' THEN 1
+                 WHEN 'PENDIENTE' THEN 2
+                 WHEN 'COMPLETADA' THEN 3
+                 ELSE 4
+               END,
+               l.fecha_programada ASC,
+               l.hora_programada ASC,
+               l.id_labor DESC`,
+    [empleadoId, estado]
+  );
+  return rows;
+}
+
+async function listarPorEquipoSupervisor(supervisorId) {
+  const { rows } = await pool.query(
+    `SELECT l.id_labor AS id,
+            TO_CHAR(l.fecha_programada, 'YYYY-MM-DD') AS fecha_programada,
+            TO_CHAR(l.hora_programada, 'HH24:MI') AS hora_programada,
+            l.estado_labor AS estado,
+            f.nombre_predio AS predio,
+            sv.nombre_servicio AS servicio,
+            STRING_AGG(DISTINCT u.nombre_completo, ', ' ORDER BY u.nombre_completo) AS integrantes
+       FROM supervisor_empleado se
+       JOIN usuarios u ON u.id_usuario = se.id_empleado
+       JOIN labor_empleado le ON le.id_empleado = se.id_empleado
+       JOIN labores l ON l.id_labor = le.id_labor
+       JOIN solicitudes s ON s.id_solicitud = l.id_solicitud
+       JOIN fincas f ON f.id_finca = s.id_finca
+       JOIN servicios sv ON sv.id_servicio = s.id_servicio
+      WHERE se.id_supervisor = $1
+        AND l.estado_labor IN ('PENDIENTE', 'EN PROCESO')
+      GROUP BY l.id_labor, f.nombre_predio, sv.nombre_servicio
+      ORDER BY CASE l.estado_labor WHEN 'EN PROCESO' THEN 1 ELSE 2 END,
+               l.fecha_programada ASC,
+               l.hora_programada ASC`,
+    [supervisorId]
+  );
+  return rows;
+}
+
+async function buscarPorIdYEmpleado(laborId, empleadoId) {
+  const { rows } = await pool.query(
+    `SELECT l.id_labor AS id,
+            l.id_solicitud AS solicitud_id,
+            TO_CHAR(l.fecha_programada, 'YYYY-MM-DD') AS fecha_programada,
+            TO_CHAR(l.hora_programada, 'HH24:MI') AS hora_programada,
+            l.estado_labor AS estado,
+            COALESCE(l.observaciones, '') AS observaciones,
+            TO_CHAR(l.fecha_creacion AT TIME ZONE 'America/Bogota', 'YYYY-MM-DD HH24:MI') AS creada,
+            TO_CHAR(l.fecha_inicio AT TIME ZONE 'America/Bogota', 'YYYY-MM-DD HH24:MI') AS iniciada,
+            TO_CHAR(l.fecha_completada AT TIME ZONE 'America/Bogota', 'YYYY-MM-DD HH24:MI') AS completada,
+            c.nombre_completo AS cliente,
+            c.telefono AS cliente_telefono,
+            f.nombre_predio AS predio,
+            f.ubicacion,
+            f.hectareas AS area_hectareas,
+            sv.nombre_servicio AS servicio
+       FROM labor_empleado le
+       JOIN labores l ON l.id_labor = le.id_labor
+       JOIN solicitudes s ON s.id_solicitud = l.id_solicitud
+       JOIN usuarios c ON c.id_usuario = s.id_cliente
+       JOIN fincas f ON f.id_finca = s.id_finca
+       JOIN servicios sv ON sv.id_servicio = s.id_servicio
+      WHERE l.id_labor = $1 AND le.id_empleado = $2`,
+    [laborId, empleadoId]
+  );
+  return rows[0] || null;
+}
+
+async function listarNovedades(laborId) {
+  const { rows } = await pool.query(
+    `SELECT n.id_novedad AS id,
+            n.comentario,
+            u.nombre_completo AS autor,
+            u.es_supervisor,
+            TO_CHAR(n.fecha_registro AT TIME ZONE 'America/Bogota', 'YYYY-MM-DD HH24:MI') AS registrada
+       FROM labor_novedades n
+       JOIN usuarios u ON u.id_usuario = n.id_empleado
+      WHERE n.id_labor = $1
+      ORDER BY n.id_novedad DESC`,
+    [laborId]
+  );
+  return rows;
+}
+
 /* ---------- Consultas transaccionales (invocadas desde labores.service.js) ---------- */
 
 async function bloquearSolicitud(db, solicitudId) {
@@ -276,6 +391,46 @@ async function cancelarLabor(db, { laborId, motivo }) {
   );
 }
 
+async function bloquearLaborDeEmpleado(db, laborId, empleadoId) {
+  const { rows } = await db.query(
+    `SELECT l.id_labor AS id, l.estado_labor AS estado
+       FROM labores l
+       JOIN labor_empleado le ON le.id_labor = l.id_labor
+      WHERE l.id_labor = $1 AND le.id_empleado = $2
+        FOR UPDATE OF l`,
+    [laborId, empleadoId]
+  );
+  return rows[0] || null;
+}
+
+async function iniciarLaborEnCampo(db, laborId) {
+  await db.query(
+    `UPDATE labores
+        SET estado_labor = 'EN PROCESO',
+            fecha_inicio = COALESCE(fecha_inicio, NOW())
+      WHERE id_labor = $1`,
+    [laborId]
+  );
+}
+
+async function finalizarLaborEnCampo(db, laborId) {
+  await db.query(
+    `UPDATE labores
+        SET estado_labor = 'COMPLETADA',
+            fecha_completada = NOW()
+      WHERE id_labor = $1`,
+    [laborId]
+  );
+}
+
+async function insertarNovedad(db, { laborId, empleadoId, comentario }) {
+  await db.query(
+    `INSERT INTO labor_novedades (id_labor, id_empleado, comentario)
+     VALUES ($1, $2, $3)`,
+    [laborId, empleadoId, comentario]
+  );
+}
+
 module.exports = {
   ejecutarEnTransaccion,
   listar,
@@ -284,6 +439,10 @@ module.exports = {
   buscarPorSolicitud,
   listarCuadrilla,
   listarEmpleadosActivos,
+  listarPorEmpleado,
+  listarPorEquipoSupervisor,
+  buscarPorIdYEmpleado,
+  listarNovedades,
   bloquearSolicitud,
   existeLaborActivaParaSolicitud,
   registrarHistorialAprobacion,
@@ -293,5 +452,9 @@ module.exports = {
   reemplazarCuadrilla,
   bloquearLabor,
   actualizarProgramacion,
-  cancelarLabor
+  cancelarLabor,
+  bloquearLaborDeEmpleado,
+  iniciarLaborEnCampo,
+  finalizarLaborEnCampo,
+  insertarNovedad
 };
