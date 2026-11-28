@@ -129,6 +129,9 @@ ALTER TABLE labores ADD COLUMN IF NOT EXISTS fecha_completada TIMESTAMPTZ;
 CREATE INDEX IF NOT EXISTS idx_labores_fecha_estado ON labores (fecha_programada, estado_labor);
 CREATE INDEX IF NOT EXISTS idx_labores_estado ON labores (estado_labor);
 CREATE INDEX IF NOT EXISTS idx_labores_solicitud ON labores (id_solicitud);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_labores_solicitud_activa
+  ON labores (id_solicitud)
+  WHERE estado_labor <> 'CANCELADA';
 
 CREATE TABLE IF NOT EXISTS labor_empleado (
   id_labor    INTEGER NOT NULL REFERENCES labores(id_labor) ON DELETE CASCADE,
