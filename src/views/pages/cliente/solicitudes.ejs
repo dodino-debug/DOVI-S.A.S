@@ -1,5 +1,14 @@
 <%- include('../../partials/cliente-inicio', { titulo: 'Mis solicitudes', seccion: 'solicitudes' }) %>
 
+<%
+  function claseInsigniaLabor(estado) {
+    if (estado === 'COMPLETADA') return 'insignia--ok';
+    if (estado === 'EN PROCESO') return 'insignia--proceso';
+    if (estado === 'CANCELADA') return 'insignia--peligro';
+    return 'insignia--aviso';
+  }
+%>
+
 <section id="solicitudes" class="tarjeta" aria-labelledby="titulo-solicitudes">
   <div class="tarjeta__cabecera">
     <h2 id="titulo-solicitudes">Mis solicitudes</h2>
@@ -12,26 +21,53 @@
     <p class="portal-aviso">Todavía no tienes solicitudes.</p>
   <% } else { %>
     <div class="tabla-scroll">
-      <table>
+      <table class="tabla-solicitudes-cliente">
+        <colgroup>
+          <col><col><col><col><col><col><col>
+        </colgroup>
         <thead>
           <tr>
             <th scope="col">Número</th>
             <th scope="col">Servicio</th>
             <th scope="col">Predio</th>
-            <th scope="col">Fecha deseada</th>
-            <th scope="col">Estado</th>
-            <th scope="col">Nota de DOVI</th>
+            <th scope="col">Fecha</th>
+            <th scope="col">Solicitud</th>
+            <th scope="col">Avance en campo</th>
+            <th scope="col">Seguimiento</th>
           </tr>
         </thead>
         <tbody>
           <% solicitudes.forEach((solicitud) => { %>
             <tr>
               <td>#<%= solicitud.id %></td>
-              <td><%= solicitud.servicio %></td>
+              <td class="cliente"><%= solicitud.servicio %></td>
               <td><%= solicitud.predio %></td>
-              <td><%= solicitud.fecha_deseada %></td>
-              <td><%= estados[solicitud.estado] || solicitud.estado %></td>
-              <td><%= solicitud.nota_admin || '—' %></td>
+              <td>
+                <%= solicitud.fecha_programada || solicitud.fecha_deseada %>
+                <% if (solicitud.hora_programada) { %>
+                  <span class="dato-secundario"><%= solicitud.hora_programada %></span>
+                <% } %>
+              </td>
+              <td>
+                <%= estados[solicitud.estado] || solicitud.estado %>
+                <% if (solicitud.nota_admin) { %>
+                  <span class="dato-secundario"><%= solicitud.nota_admin %></span>
+                <% } %>
+              </td>
+              <td>
+                <% if (solicitud.estado_labor) { %>
+                  <span class="insignia <%= claseInsigniaLabor(solicitud.estado_labor) %>">
+                    <%= etiquetaLabor[solicitud.estado_labor] || solicitud.estado_labor %>
+                  </span>
+                <% } else if (solicitud.estado === 'RECHAZADA') { %>
+                  —
+                <% } else { %>
+                  <span class="dato-secundario">Sin programar</span>
+                <% } %>
+              </td>
+              <td>
+                <a class="boton" href="/cliente/solicitudes/<%= solicitud.id %>">Ver avance</a>
+              </td>
             </tr>
           <% }); %>
         </tbody>

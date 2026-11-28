@@ -121,9 +121,15 @@ async function buscarPorSolicitud(solicitudId) {
             TO_CHAR(l.fecha_programada, 'YYYY-MM-DD') AS fecha_programada,
             TO_CHAR(l.hora_programada, 'HH24:MI') AS hora_programada,
             l.estado_labor AS estado,
-            COUNT(le.id_empleado)::int AS total_empleados
+            COALESCE(l.observaciones, '') AS observaciones,
+            TO_CHAR(l.fecha_creacion AT TIME ZONE 'America/Bogota', 'YYYY-MM-DD HH24:MI') AS creada,
+            TO_CHAR(l.fecha_inicio AT TIME ZONE 'America/Bogota', 'YYYY-MM-DD HH24:MI') AS iniciada,
+            TO_CHAR(l.fecha_completada AT TIME ZONE 'America/Bogota', 'YYYY-MM-DD HH24:MI') AS completada,
+            COUNT(le.id_empleado)::int AS total_empleados,
+            COALESCE(STRING_AGG(e.nombre_completo, ', ' ORDER BY e.nombre_completo), '') AS cuadrilla
        FROM labores l
        LEFT JOIN labor_empleado le ON le.id_labor = l.id_labor
+       LEFT JOIN usuarios e ON e.id_usuario = le.id_empleado
       WHERE l.id_solicitud = $1
       GROUP BY l.id_labor
       ORDER BY l.id_labor DESC`,

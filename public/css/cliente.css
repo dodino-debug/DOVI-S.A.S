@@ -90,3 +90,74 @@ body.portal-cliente {
 .tabla-fincas-cliente col:nth-child(4) { width: 11%; }
 .tabla-fincas-cliente col:nth-child(5) { width: 11%; }
 .tabla-fincas-cliente col:nth-child(6) { width: 13%; }
+
+/* Seguimiento en tiempo real e historial cliente (Fase 4) */
+.tabla-solicitudes-cliente {
+  min-width: 900px;
+}
+
+.tabla-solicitudes-cliente col:nth-child(1) { width: 8%; }
+.tabla-solicitudes-cliente col:nth-child(2) { width: 18%; }
+.tabla-solicitudes-cliente col:nth-child(3) { width: 16%; }
+.tabla-solicitudes-cliente col:nth-child(4) { width: 13%; }
+.tabla-solicitudes-cliente col:nth-child(5) { width: 18%; }
+.tabla-solicitudes-cliente col:nth-child(6) { width: 14%; }
+.tabla-solicitudes-cliente col:nth-child(7) { width: 13%; }
+
+.tabla-historial-cliente {
+  min-width: 880px;
+}
+
+.tabla-historial-cliente col:nth-child(1) { width: 9%; }
+.tabla-historial-cliente col:nth-child(2) { width: 18%; }
+.tabla-historial-cliente col:nth-child(3) { width: 16%; }
+.tabla-historial-cliente col:nth-child(4) { width: 15%; }
+.tabla-historial-cliente col:nth-child(5) { width: 15%; }
+.tabla-historial-cliente col:nth-child(6) { width: 16%; }
+.tabla-historial-cliente col:nth-child(7) { width: 11%; }
+
+.linea-tiempo {
+  list-style: none;
+  margin: 0;
+  padding: 20px 24px 24px 40px;
+  display: grid;
+  gap: 16px;
+}
+
+.linea-tiempo__paso {
+  position: relative;
+  padding: 12px 16px;
+  background: #f8faf8;
+  border: 1px solid #dfe6df;
+  border-left: 4px solid #cbd5cc;
+  border-radius: 6px;
+}
+
+.linea-tiempo__paso--completado {
+  background: #f1f8f2;
+  border-left-color: #2d5a27;
+}
+
+.linea-tiempo__paso--actual {
+  background: #eff6ff;
+  border-left-color: #1d4ed8;
+}
+
+.linea-tiempo__paso--rechazado {
+  background: #fdecea;
+  border-left-color: #9b2c1c;
+}
+
+.linea-tiempo__cabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.linea-tiempo__detalle {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: #4b5563;
+}

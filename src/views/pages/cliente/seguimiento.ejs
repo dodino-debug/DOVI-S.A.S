@@ -1,0 +1,115 @@
+<%- include('../../partials/cliente-inicio', { titulo: 'Seguimiento solicitud #' + solicitud.id, seccion: 'solicitudes' }) %>
+
+<%
+  function claseInsigniaLabor(estado) {
+    if (estado === 'COMPLETADA') return 'insignia--ok';
+    if (estado === 'EN PROCESO') return 'insignia--proceso';
+    if (estado === 'CANCELADA') return 'insignia--peligro';
+    return 'insignia--aviso';
+  }
+%>
+
+<p><a class="enlace-volver" href="/cliente/solicitudes">← Volver a mis solicitudes</a></p>
+
+<% if (locals.flash) { %>
+  <p class="flash flash--<%= flash.tipo %>" role="status"><%= flash.texto %></p>
+<% } %>
+
+<section class="tarjeta" data-seguimiento-id="<%= solicitud.id %>" aria-labelledby="titulo-seguimiento">
+  <div class="tarjeta__cabecera">
+    <h2 id="titulo-seguimiento">Seguimiento en tiempo real · Solicitud #<%= solicitud.id %></h2>
+    <span class="insignia insignia--ok" data-estado-actual>
+      <%= laborActual && laborActual.estado !== 'CANCELADA'
+        ? (etiquetaLabor[laborActual.estado] || laborActual.estado)
+        : (estados[solicitud.estado] || solicitud.estado) %>
+    </span>
+  </div>
+
+  <dl class="detalle">
+    <dt>Servicio</dt><dd><%= solicitud.servicio %></dd>
+    <dt>Predio</dt>
+    <dd>
+      <%= solicitud.predio %>
+      (<%= Number(solicitud.area_hectareas).toLocaleString('es-CO', { maximumFractionDigits: 2 }) %> ha)
+    </dd>
+    <dt>Ubicación</dt><dd><%= solicitud.ubicacion %></dd>
+    <dt>Estado solicitud</dt><dd data-estado-solicitud><%= estados[solicitud.estado] || solicitud.estado %></dd>
+    <dt>Fecha solicitada</dt><dd data-fecha-deseada><%= solicitud.fecha_deseada %></dd>
+    <dt>Detalles enviados</dt><dd class="detalle__texto"><%= solicitud.detalles || 'Sin detalles adicionales' %></dd>
+    <% if (solicitud.nota_admin) { %>
+      <dt>Nota de DOVI</dt><dd class="detalle__texto" data-nota-admin><%= solicitud.nota_admin %></dd>
+    <% } %>
+  </dl>
+
+  <div class="tarjeta__nota">
+    <span>Actualización automática cada 15 segundos.</span>
+    <span class="aviso" data-aviso-seguimiento hidden>No se pudo actualizar. Reintentando…</span>
+  </div>
+</section>
+
+<section class="tarjeta" aria-labelledby="titulo-linea-tiempo">
+  <h2 id="titulo-linea-tiempo">Línea de tiempo</h2>
+  <ol class="linea-tiempo" data-linea-tiempo>
+    <% pasos.forEach(function (paso) { %>
+      <li class="linea-tiempo__paso linea-tiempo__paso--<%= paso.estado %>">
+        <div class="linea-tiempo__cabecera">
+          <strong><%= paso.titulo %></strong>
+          <% if (paso.fecha) { %>
+            <span class="dato-secundario"><%= paso.fecha %></span>
+          <% } %>
+        </div>
+        <p class="linea-tiempo__detalle"><%= paso.detalle %></p>
+      </li>
+    <% }) %>
+  </ol>
+</section>
+
+<section class="tarjeta" aria-labelledby="titulo-labor-campo">
+  <h2 id="titulo-labor-campo">Detalle de la labor en campo</h2>
+  <div data-bloque-labor>
+    <% if (!laborActual) { %>
+      <p class="portal-aviso">
+        Aún no se ha programado la orden de labor para esta solicitud. Te notificaremos en cuanto quede agendada.
+      </p>
+    <% } else { %>
+      <dl class="detalle">
+        <dt>Orden de labor</dt>
+        <dd>
+          #<%= laborActual.id %>
+          <span class="insignia <%= claseInsigniaLabor(laborActual.estado) %>">
+            <%= etiquetaLabor[laborActual.estado] || laborActual.estado %>
+          </span>
+        </dd>
+        <dt>Fecha y hora programada</dt>
+        <dd><%= laborActual.fecha_programada %> · <%= laborActual.hora_programada %></dd>
+        <dt>Cuadrilla asignada</dt>
+        <dd><%= laborActual.cuadrilla || 'Por asignar' %></dd>
+        <dt>Inicio real en campo</dt>
+        <dd><%= laborActual.iniciada || 'Pendiente de inicio' %></dd>
+        <dt>Finalización real</dt>
+        <dd><%= laborActual.completada || 'Pendiente de finalización' %></dd>
+      </dl>
+    <% } %>
+  </div>
+</section>
+
+<section class="tarjeta" aria-labelledby="titulo-novedades-campo">
+  <h2 id="titulo-novedades-campo">Novedades de campo</h2>
+  <div class="formulario" data-bloque-novedades>
+    <% if (!novedades.length) { %>
+      <p class="formulario__dato">Todavía no hay reportes de avance registrados en campo.</p>
+    <% } else { %>
+      <ul class="lista-cuadrilla">
+        <% novedades.forEach(function (n) { %>
+          <li>
+            <strong><%= n.autor %></strong>
+            <span class="dato-secundario"><%= n.registrada %></span>
+            <p class="detalle__texto"><%= n.comentario %></p>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </div>
+</section>
+
+<%- include('../../partials/cliente-fin', { scripts: ['/js/seguimiento-cliente.js'] }) %>

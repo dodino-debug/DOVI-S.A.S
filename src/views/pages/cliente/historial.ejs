@@ -1,0 +1,49 @@
+<%- include('../../partials/cliente-inicio', { titulo: 'Historial de servicios', seccion: 'historial' }) %>
+
+<section id="historial" class="tarjeta" aria-labelledby="titulo-historial">
+  <div class="tarjeta__cabecera">
+    <h2 id="titulo-historial">Historial consolidado de servicios completados</h2>
+  </div>
+
+  <% if (!serviciosCompletados.length) { %>
+    <p class="portal-aviso">Aún no tienes servicios completados registrados.</p>
+  <% } else { %>
+    <div class="tabla-scroll">
+      <table class="tabla-historial-cliente">
+        <colgroup>
+          <col><col><col><col><col><col><col>
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Orden</th>
+            <th scope="col">Servicio</th>
+            <th scope="col">Predio</th>
+            <th scope="col">Programada</th>
+            <th scope="col">Finalizada</th>
+            <th scope="col">Personal a cargo</th>
+            <th scope="col">Detalle</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% serviciosCompletados.forEach(function (item) { %>
+            <tr>
+              <td>#<%= item.labor_id %></td>
+              <td class="cliente"><%= item.servicio %></td>
+              <td><%= item.predio %></td>
+              <td><%= item.fecha_programada %> <%= item.hora_programada %></td>
+              <td><%= item.completada || '—' %></td>
+              <td><%= item.cuadrilla || '—' %></td>
+              <td>
+                <a class="boton boton--secundario" href="/cliente/solicitudes/<%= item.solicitud_id %>">
+                  Ver detalle
+                </a>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+
+<%- include('../../partials/cliente-fin') %>
