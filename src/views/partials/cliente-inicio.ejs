@@ -20,8 +20,12 @@
       </a>
       <nav aria-label="Portal de clientes">
         <a href="/cliente/solicitudes"<%- locals.seccion === 'solicitudes' ? ' aria-current="page"' : '' %>>Mis solicitudes</a>
+        <a href="/cliente/historial"<%- locals.seccion === 'historial' ? ' aria-current="page"' : '' %>>Historial</a>
         <a href="/cliente/fincas"<%- locals.seccion === 'fincas' ? ' aria-current="page"' : '' %>>Mis fincas</a>
         <a href="/cliente/servicios"<%- locals.seccion === 'servicios' ? ' aria-current="page"' : '' %>>Servicios</a>
+        <a href="/notificaciones" class="barra__notif"<%- locals.seccion === 'notificaciones' ? ' aria-current="page"' : '' %>>
+          Avisos<% if (locals.notificacionesNoLeidas > 0) { %><span class="contador-notif"><%= notificacionesNoLeidas %></span><% } %>
+        </a>
         <a href="/cambiar-clave">Cambiar contraseña</a>
         <form method="post" action="/logout">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">

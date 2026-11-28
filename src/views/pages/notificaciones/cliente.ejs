@@ -1,0 +1,23 @@
+<%- include('../../partials/cliente-inicio', { titulo: 'Notificaciones', seccion: 'notificaciones' }) %>
+
+<section class="tarjeta" aria-labelledby="titulo-notificaciones">
+  <div class="tarjeta__cabecera">
+    <h2 id="titulo-notificaciones">Notificaciones</h2>
+    <% if (locals.notificacionesNoLeidas > 0) { %>
+      <form method="POST" action="/notificaciones/leer-todas">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="boton boton--secundario">Marcar todas como leídas</button>
+      </form>
+    <% } %>
+  </div>
+
+  <% if (locals.flash) { %>
+    <p class="flash flash--<%= flash.tipo %> portal-aviso" role="status"><%= flash.texto %></p>
+  <% } %>
+
+  <div class="formulario">
+    <%- include('../../partials/notificaciones-lista', { notificaciones }) %>
+  </div>
+</section>
+
+<%- include('../../partials/cliente-fin') %>

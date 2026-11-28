@@ -1,0 +1,22 @@
+<%- include('../../partials/admin-inicio', { titulo: 'Notificaciones', activo: 'notificaciones' }) %>
+
+<section class="encabezado encabezado--accion">
+  <div>
+    <h1>Notificaciones</h1>
+    <p>Avisos internos sobre solicitudes y ejecución en campo</p>
+  </div>
+  <% if (locals.notificacionesNoLeidas > 0) { %>
+    <form method="POST" action="/notificaciones/leer-todas">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button type="submit" class="boton boton--secundario">Marcar todas como leídas</button>
+    </form>
+  <% } %>
+</section>
+
+<section class="tarjeta tarjeta--espaciada">
+  <div class="formulario">
+    <%- include('../../partials/notificaciones-lista', { notificaciones }) %>
+  </div>
+</section>
+
+<%- include('../../partials/admin-fin') %>

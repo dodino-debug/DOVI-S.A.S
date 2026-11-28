@@ -7,10 +7,12 @@ const { rutaInicial } = require('./config/roles');
 const { tokenCsrf, verificarCsrf } = require('./middlewares/csrf');
 const flash = require('./middlewares/flash');
 const sesionVigente = require('./middlewares/sesion-vigente');
+const cargarContadorNotificaciones = require('./middlewares/notificaciones');
 const authRoutes = require('./routes/auth');
 const adminRoutes = require('./routes/admin');
 const clienteRoutes = require('./routes/cliente');
 const empleadoRoutes = require('./routes/empleado');
+const notificacionesRoutes = require('./routes/notificaciones');
 
 const app = express();
 const esProduccion = process.env.NODE_ENV === 'production';
@@ -55,6 +57,7 @@ app.use(express.urlencoded({ extended: false }));
 // ORDEN CRÍTICO: La sesión y validación de usuario vigente van antes de CSRF
 app.use(sesion);
 app.use(sesionVigente);
+app.use(cargarContadorNotificaciones);
 app.use(flash);
 
 app.use((req, res, next) => {
@@ -69,6 +72,7 @@ app.use(authRoutes);
 app.use(adminRoutes);
 app.use(clienteRoutes);
 app.use(empleadoRoutes);
+app.use(notificacionesRoutes);
 
 function destinoSeguro(req) {
   const usuario = req.session && req.session.usuario;

@@ -1,6 +1,7 @@
 const { validationResult } = require('express-validator');
 const Labor = require('../models/labor.model');
 const laboresService = require('../services/labores.service');
+const notificacionesService = require('../services/notificaciones.service');
 const { ESTADO_LABOR, ESTADO_SOLICITUD } = require('../config/estados');
 const { fechaMinima } = require('../validators/solicitud.validator');
 const { normalizarListaEmpleados } = require('../validators/labor.validator');
@@ -131,6 +132,8 @@ async function crear(req, res, next) {
       empleados
     });
 
+    await notificacionesService.notificarLaborProgramada(laborId);
+
     res.redirigir(`/admin/labores/${laborId}`, 'ok', 'Labor programada y cuadrilla asignada.');
   } catch (error) {
     if (error.negocio) {
@@ -213,6 +216,8 @@ async function actualizarCuadrilla(req, res, next) {
       throw error;
     }
 
+    await notificacionesService.notificarCuadrillaActualizada(laborId);
+
     res.redirigir(`/admin/labores/${laborId}`, 'ok', 'Cuadrilla actualizada correctamente.');
   } catch (error) {
     next(error);
@@ -241,6 +246,8 @@ async function cancelar(req, res, next) {
       }
       throw error;
     }
+
+    await notificacionesService.notificarLaborCancelada({ laborId, motivo });
 
     res.redirigir(`/admin/labores/${laborId}`, 'ok', 'Labor cancelada.');
   } catch (error) {

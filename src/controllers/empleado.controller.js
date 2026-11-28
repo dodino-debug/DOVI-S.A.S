@@ -1,6 +1,7 @@
 const { validationResult } = require('express-validator');
 const Labor = require('../models/labor.model');
 const laboresService = require('../services/labores.service');
+const notificacionesService = require('../services/notificaciones.service');
 const { esId, texto, mensajesDeError } = require('../utils/entrada');
 
 const ETIQUETA_ESTADO = {
@@ -86,6 +87,8 @@ async function iniciar(req, res, next) {
       throw error;
     }
 
+    await notificacionesService.notificarLaborIniciada(laborId);
+
     res.redirigir(
       `/empleado/labores/${laborId}`,
       'ok',
@@ -168,6 +171,8 @@ async function finalizar(req, res, next) {
       }
       throw error;
     }
+
+    await notificacionesService.notificarLaborFinalizada(laborId);
 
     res.redirigir(`/empleado/labores/${laborId}`, 'ok', 'Labor finalizada correctamente.');
   } catch (error) {

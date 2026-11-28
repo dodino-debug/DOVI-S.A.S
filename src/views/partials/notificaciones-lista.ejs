@@ -1,0 +1,30 @@
+<% if (notificaciones.length === 0) { %>
+  <p class="notif-vacio">No tienes notificaciones registradas por ahora.</p>
+<% } else { %>
+  <ul class="notif-lista">
+    <% notificaciones.forEach(function (n) { %>
+      <li class="notif-item<%- n.leida ? '' : ' notif-item--nueva' %>">
+        <div class="notif-item__cabecera">
+          <strong><%= n.titulo %></strong>
+          <span class="notif-item__fecha"><%= n.fecha %></span>
+        </div>
+        <p class="notif-item__mensaje"><%= n.mensaje %></p>
+        <div class="notif-item__acciones">
+          <% if (n.enlace) { %>
+            <form method="POST" action="/notificaciones/<%= n.id %>/leer">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="ir" value="true">
+              <button type="submit" class="boton">Ver detalle</button>
+            </form>
+          <% } %>
+          <% if (!n.leida) { %>
+            <form method="POST" action="/notificaciones/<%= n.id %>/leer">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button type="submit" class="boton boton--secundario">Marcar leída</button>
+            </form>
+          <% } %>
+        </div>
+      </li>
+    <% }) %>
+  </ul>
+<% } %>

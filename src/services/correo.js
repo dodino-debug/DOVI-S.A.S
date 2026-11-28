@@ -29,19 +29,18 @@ function crearTransporteSmtp() {
   return nodemailer.createTransport(configuracion);
 }
 
-async function enviarRecuperacionClave({ para, nombre, enlace, minutos }) {
+async function enviarCorreo({ para, asunto, texto, etiquetaDev = 'CORREO' }) {
   if (!smtpConfigurado()) {
     if (process.env.NODE_ENV !== 'production') {
-      console.log('\n=== [DEV] ENLACE DE RECUPERACIÓN DE CONTRASEÑA ===');
-      console.log(`Usuario: ${nombre} <${para}>`);
-      console.log(`Enlace (válido ${minutos} minutos): ${enlace}`);
-      console.log('==================================================\n');
+      console.log(`\n=== [DEV] ${etiquetaDev} ===`);
+      console.log(`Para: ${para}`);
+      console.log(`Asunto: ${asunto}`);
+      console.log(texto);
+      console.log('====================================\n');
       return;
     }
 
-    console.error(
-      '[CORREO] SMTP_HOST no está configurado en producción; no se pudo enviar el correo de recuperación.'
-    );
+    console.error(`[CORREO] SMTP_HOST no está configurado en producción; no se envió "${asunto}".`);
     return;
   }
 
@@ -51,8 +50,17 @@ async function enviarRecuperacionClave({ para, nombre, enlace, minutos }) {
   await transporte.sendMail({
     from: remitente,
     to: para,
-    subject: 'DOVI S.A.S. | Restablecimiento de contraseña',
-    text: [
+    subject: asunto,
+    text: texto
+  });
+}
+
+async function enviarRecuperacionClave({ para, nombre, enlace, minutos }) {
+  await enviarCorreo({
+    para,
+    asunto: 'DOVI S.A.S. | Restablecimiento de contraseña',
+    etiquetaDev: 'ENLACE DE RECUPERACIÓN DE CONTRASEÑA',
+    texto: [
       `Hola ${nombre},`,
       '',
       'Recibimos una solicitud para restablecer tu contraseña en la plataforma de DOVI S.A.S.',
@@ -65,4 +73,18 @@ async function enviarRecuperacionClave({ para, nombre, enlace, minutos }) {
   });
 }
 
-module.exports = { enviarRecuperacionClave, smtpConfigurado };
+async function enviarNotificacionEvento({ para, nombre, asunto, cuerpo }) {
+  await enviarCorreo({
+    para,
+    asunto: `DOVI S.A.S. | ${asunto}`,
+    etiquetaDev: 'NOTIFICACIÓN DE EVENTO',
+    texto: [`Hola ${nombre},`, '', cuerpo, '', '— Plataforma DOVI S.A.S.'].join('\n')
+  });
+}
+
+module.exports = {
+  enviarCorreo,
+  enviarRecuperacionClave,
+  enviarNotificacionEvento,
+  smtpConfigurado
+};

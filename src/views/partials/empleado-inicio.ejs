@@ -19,6 +19,9 @@
       </a>
       <nav class="campo-nav" aria-label="Menú empleado">
         <a href="/empleado/labores"<%- locals.seccion === 'labores' ? ' aria-current="page"' : '' %>>Labores</a>
+        <a href="/notificaciones" class="campo-nav__notif"<%- locals.seccion === 'notificaciones' ? ' aria-current="page"' : '' %>>
+          Avisos<% if (locals.notificacionesNoLeidas > 0) { %><span class="contador-notif"><%= notificacionesNoLeidas %></span><% } %>
+        </a>
         <a href="/cambiar-clave">Clave</a>
         <form method="POST" action="/logout">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">

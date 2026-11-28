@@ -1,0 +1,17 @@
+<%- include('../../partials/empleado-inicio', { titulo: 'Notificaciones', seccion: 'notificaciones' }) %>
+
+<section class="campo-cabecera campo-cabecera--detalle">
+  <h1>Notificaciones</h1>
+  <% if (locals.notificacionesNoLeidas > 0) { %>
+    <form method="POST" action="/notificaciones/leer-todas">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button type="submit" class="boton boton--secundario">Leer todas</button>
+    </form>
+  <% } %>
+</section>
+
+<section class="card">
+  <%- include('../../partials/notificaciones-lista', { notificaciones }) %>
+</section>
+
+<%- include('../../partials/empleado-fin') %>
