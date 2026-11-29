@@ -3,6 +3,7 @@
 -- Después de ejecutarlo, ejecuta db/schema.sql y vuelve a crear el administrador.
 
 DROP TABLE IF EXISTS
+  prospectos,
   observaciones_empleado,
   notificaciones,
   password_reset_tokens,
