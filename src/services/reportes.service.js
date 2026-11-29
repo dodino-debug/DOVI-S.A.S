@@ -5,12 +5,14 @@ const DELIMITADOR_CSV = ';';
 
 function sanitizarCeldaCsv(valor) {
   if (valor === null || valor === undefined) return '';
-  let texto = String(valor).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  let texto = String(valor);
 
   // Prevención OWASP contra CSV / Formula Injection en Excel, Sheets y LibreOffice.
   if (PREFIJO_FORMULA.test(texto)) {
     texto = `'${texto}`;
   }
+
+  texto = texto.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
 
   if (/[";\n]/.test(texto)) {
     return `"${texto.replace(/"/g, '""')}"`;
