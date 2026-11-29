@@ -153,14 +153,19 @@ async function procesarRestablecer(req, res, next) {
 function mostrarCambioClave(req, res) {
   res.render('pages/auth/cambiar-claves', {
     error: null,
-    obligatorio: req.session.usuario.debeCambiarClave
+    obligatorio: req.session.usuario.debeCambiarClave,
+    volverHref: rutaInicial(req.session.usuario)
   });
 }
 
 async function procesarCambioClave(req, res, next) {
   const obligatorio = req.session.usuario.debeCambiarClave;
   const responder = (estado, error) =>
-    res.status(estado).render('pages/auth/cambiar-claves', { error, obligatorio });
+    res.status(estado).render('pages/auth/cambiar-claves', {
+      error,
+      obligatorio,
+      volverHref: rutaInicial(req.session.usuario)
+    });
 
   try {
     if (!validationResult(req).isEmpty()) {

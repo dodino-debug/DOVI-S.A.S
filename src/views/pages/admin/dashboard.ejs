@@ -62,24 +62,18 @@
 
   <article class="tarjeta tarjeta--panel">
     <h2>Servicios Más Solicitados</h2>
-    <div class="barras-bloque" data-servicios-top>
-      <% if (resumen.serviciosTop.length === 0) { %>
-        <p class="vacio vacio--bloque">Aún no hay solicitudes registradas para calcular el ranking.</p>
-      <% } else { resumen.serviciosTop.forEach(function (srv) { %>
-        <div class="barra-item">
-          <div class="barra-item__cabecera">
-            <span class="barra-item__etiqueta"><%= srv.nombre %></span>
-            <span class="barra-item__valor"><%= srv.total %> <%= srv.total === 1 ? 'solicitud' : 'solicitudes' %></span>
-          </div>
-          <progress class="barra-progreso barra-progreso--ok"
-                    value="<%= srv.porcentaje %>"
-                    max="100"
-                    aria-label="<%= srv.nombre %>: <%= srv.total %>"></progress>
-        </div>
-      <% }); } %>
-    </div>
-    <div class="tarjeta__nota">
-      <span>Top 5 servicios por volumen histórico de solicitudes.</span>
+    <div class="servicios-ranking">
+      <p class="vacio vacio--bloque" data-servicios-vacio<% if (resumen.serviciosTop.length) { %> hidden<% } %>>
+        Aún no hay solicitudes registradas para calcular el ranking.
+      </p>
+      <ol class="servicios-ranking__lista" data-servicios-top<% if (!resumen.serviciosTop.length) { %> hidden<% } %>>
+        <% resumen.serviciosTop.forEach(function (srv) { %>
+          <%- include('../../partials/dashboard-servicio', { servicio: srv }) %>
+        <% }) %>
+      </ol>
+      <template data-servicio-plantilla>
+        <%- include('../../partials/dashboard-servicio', { servicio: null }) %>
+      </template>
     </div>
   </article>
 </section>

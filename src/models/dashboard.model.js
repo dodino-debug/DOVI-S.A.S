@@ -10,7 +10,10 @@ const SQL_RESUMEN = `
          AND estado_labor IN ('PENDIENTE', 'EN PROCESO'))::int AS labores_hoy,
     (SELECT COUNT(*) FROM labores
        WHERE estado_labor = 'COMPLETADA'
-         AND DATE_TRUNC('month', COALESCE(fecha_completada, fecha_programada::timestamptz) AT TIME ZONE 'America/Bogota')
+         AND DATE_TRUNC('month', COALESCE(
+            fecha_completada AT TIME ZONE 'America/Bogota',
+            fecha_programada::timestamp
+          ))
              = DATE_TRUNC('month', NOW() AT TIME ZONE 'America/Bogota'))::int AS completadas_mes,
     (SELECT COALESCE(SUM(f.hectareas), 0)::numeric(12,2)
        FROM labores l

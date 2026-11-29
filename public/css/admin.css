@@ -681,6 +681,58 @@ body.portal-cliente::before {
 .barra-progreso--peligro::-webkit-progress-value { background: #9b2c1c; }
 .barra-progreso--peligro::-moz-progress-bar { background: #9b2c1c; }
 
+.servicios-ranking {
+  flex: 1;
+  padding: 0 24px 20px;
+}
+
+.servicios-ranking__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.servicio-ranking {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--servicio-borde, #d9e5db);
+  border-inline-start: 3px solid var(--servicio-acento, #4f8759);
+  border-radius: 8px;
+  background: var(--servicio-fondo, #f5f9f5);
+}
+
+.servicio-ranking__nombre {
+  margin: 0;
+  color: var(--servicio-texto, #233a2a);
+  font-size: 15px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.servicio-ranking__total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 0;
+  color: var(--servicio-secundario, #475d50);
+  font-size: 13px;
+}
+
+.servicio-ranking__cantidad {
+  color: var(--servicio-cifra, #28643b);
+  font-size: 28px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
 .actividad-lista {
   list-style: none;
   margin: 0;

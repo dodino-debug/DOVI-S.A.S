@@ -1,0 +1,12 @@
+<% if (locals.cerrarSesion) { %>
+  <form method="POST" action="/logout">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button class="auth__volver" type="submit" aria-label="Cerrar sesión y volver al inicio" title="Cerrar sesión y volver al inicio">
+      <span aria-hidden="true">&#8592;</span>
+    </button>
+  </form>
+<% } else { %>
+  <a class="auth__volver" href="<%= href %>" aria-label="<%= etiqueta %>" title="<%= etiqueta %>">
+    <span aria-hidden="true">&#8592;</span>
+  </a>
+<% } %>

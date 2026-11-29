@@ -5,6 +5,8 @@
   var aviso = document.querySelector('[data-aviso]');
   var bloqueEstados = document.querySelector('[data-distribucion-estados]');
   var bloqueServicios = document.querySelector('[data-servicios-top]');
+  var serviciosVacio = document.querySelector('[data-servicios-vacio]');
+  var servicioPlantilla = document.querySelector('[data-servicio-plantilla]');
   var bloqueNovedades = document.querySelector('[data-novedades-recientes]');
   if (!filas) return;
 
@@ -77,6 +79,7 @@
     prog.className = 'barra-progreso barra-progreso--' + claseProgreso;
     prog.max = 100;
     prog.value = Number(porcentaje) || 0;
+    prog.setAttribute('aria-label', etiqueta + ': ' + prog.value + '%');
 
     cont.appendChild(cab);
     cont.appendChild(prog);
@@ -99,19 +102,16 @@
   }
 
   function pintarServicios(items) {
-    if (!bloqueServicios || !Array.isArray(items)) return;
-    bloqueServicios.replaceChildren();
-    if (items.length === 0) {
-      var p = document.createElement('p');
-      p.className = 'vacio vacio--bloque';
-      p.textContent = 'Aún no hay solicitudes registradas para calcular el ranking.';
-      bloqueServicios.appendChild(p);
-      return;
-    }
-    items.forEach(function (srv) {
-      var textoTotal = srv.total + ' ' + (srv.total === 1 ? 'solicitud' : 'solicitudes');
-      bloqueServicios.appendChild(crearItemBarra(srv.nombre, textoTotal, srv.porcentaje, 'ok'));
-    });
+    if (!bloqueServicios || !serviciosVacio || !servicioPlantilla || !Array.isArray(items)) return;
+    bloqueServicios.replaceChildren(...items.map(function (srv) {
+      var tarjeta = servicioPlantilla.content.cloneNode(true);
+      tarjeta.querySelector('.servicio-ranking__nombre').textContent = srv.nombre;
+      tarjeta.querySelector('.servicio-ranking__cantidad').textContent = srv.total;
+      tarjeta.querySelector('.servicio-ranking__unidad').textContent = srv.total === 1 ? 'solicitud' : 'solicitudes';
+      return tarjeta;
+    }));
+    bloqueServicios.hidden = items.length === 0;
+    serviciosVacio.hidden = items.length > 0;
   }
 
   function pintarNovedades(items) {
