@@ -1,5 +1,6 @@
 const { validationResult } = require('express-validator');
 const reportesService = require('../services/reportes.service');
+const pdfService = require('../services/pdf.service');
 const { ESTADO_LABOR } = require('../config/estados');
 const { ESTADOS_REPORTE } = require('../validators/reporte.validator');
 const { fechaMinima } = require('../validators/solicitud.validator');
@@ -26,13 +27,13 @@ function leerFiltros(query) {
   };
 }
 
-function construirQueryExportacion(brutos) {
+function construirUrlExportacion(rutaBase, brutos) {
   const params = new URLSearchParams();
   Object.entries(brutos).forEach(([clave, valor]) => {
     if (valor) params.set(clave, valor);
   });
   const cadena = params.toString();
-  return cadena ? `/admin/reportes/csv?${cadena}` : '/admin/reportes/csv';
+  return cadena ? `${rutaBase}?${cadena}` : rutaBase;
 }
 
 async function mostrar(req, res, next) {
@@ -57,7 +58,8 @@ async function mostrar(req, res, next) {
         errores: mensajesDeError(resultado),
         estadosReporte: ESTADOS_REPORTE,
         estadoLabor: ESTADO_LABOR,
-        urlCsv: null
+        urlCsv: null,
+        urlPdf: null
       });
     }
 
@@ -71,7 +73,8 @@ async function mostrar(req, res, next) {
       errores: [],
       estadosReporte: ESTADOS_REPORTE,
       estadoLabor: ESTADO_LABOR,
-      urlCsv: construirQueryExportacion(brutos)
+      urlCsv: construirUrlExportacion('/admin/reportes/csv', brutos),
+      urlPdf: construirUrlExportacion('/admin/reportes/pdf', brutos)
     });
   } catch (error) {
     next(error);
@@ -105,4 +108,36 @@ async function exportarCsv(req, res, next) {
   }
 }
 
-module.exports = { mostrar, exportarCsv };
+async function exportarPdf(req, res, next) {
+  try {
+    const resultado = validationResult(req);
+    if (!resultado.isEmpty()) {
+      const error = new Error(mensajesDeError(resultado)[0]);
+      error.status = 400;
+      error.exponer = true;
+      return next(error);
+    }
+
+    const { brutos, consulta } = leerFiltros(req.query);
+    const { catalogos, resumen, registros } = await reportesService.obtenerDatosReporte(consulta);
+    const pdfBuffer = await pdfService.generarReportePdf({
+      resumen,
+      registros,
+      filtros: brutos,
+      catalogos
+    });
+    const fecha = fechaMinima();
+
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="dovi-reporte-labores-${fecha}.pdf"`,
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'no-store'
+    });
+    res.send(pdfBuffer);
+  } catch (error) {
+    next(error);
+  }
+}
+
+module.exports = { mostrar, exportarCsv, exportarPdf };

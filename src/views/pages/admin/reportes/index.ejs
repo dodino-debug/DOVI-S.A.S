@@ -14,8 +14,15 @@
     <h1>Historial Consolidado y Reportes Operativos</h1>
     <p>Consulta de labores por rango de fechas, estado, cliente, finca o empleado</p>
   </div>
-  <% if (urlCsv) { %>
-    <a class="boton boton--grande" href="<%= urlCsv %>">Exportar CSV</a>
+  <% if (urlCsv || urlPdf) { %>
+    <div class="acciones">
+      <% if (urlPdf) { %>
+        <a class="boton boton--grande" href="<%= urlPdf %>">Exportar PDF</a>
+      <% } %>
+      <% if (urlCsv) { %>
+        <a class="boton boton--grande boton--secundario" href="<%= urlCsv %>">Exportar CSV</a>
+      <% } %>
+    </div>
   <% } %>
 </section>
 
@@ -79,7 +86,7 @@
     <p class="metrica__etiqueta">Completadas</p>
     <p class="metrica__valor"><%= resumen.completadas %></p>
     <p class="dato-secundario">
-      <%= Number(resumen.hectareas_completadas).toLocaleString('es-CO', { maximumFractionDigits: 2 }) %> ha atendidas
+     
     </p>
   </article>
   <article class="metrica metrica--compacta">
@@ -150,7 +157,7 @@
     </table>
   </div>
   <div class="tarjeta__nota">
-    <span>El archivo CSV se genera con los mismos filtros activos y sanitización preventiva contra inyección de fórmulas.</span>
+    <span>Las exportaciones PDF y CSV conservan los filtros activos. El CSV incluye sanitización preventiva contra inyección de fórmulas.</span>
   </div>
 </section>
 

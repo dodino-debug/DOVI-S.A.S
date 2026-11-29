@@ -35,6 +35,7 @@ router.post('/admin/solicitudes/:id/rechazar', validarRechazo, admin.resolverSol
 router.post('/admin/solicitudes/:id/reagendar', validarFecha, admin.resolverSolicitud('REAGENDADA'));
 router.get('/admin/reportes', validarFiltrosReporte, reportes.mostrar);
 router.get('/admin/reportes/csv', validarFiltrosReporte, reportes.exportarCsv);
+router.get('/admin/reportes/pdf', validarFiltrosReporte, reportes.exportarPdf);
 
 router.get('/admin/labores', labores.lista);
 router.get('/admin/labores/nueva', labores.formularioNueva);
