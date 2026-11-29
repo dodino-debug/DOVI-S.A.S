@@ -2,6 +2,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
+    "test": "node --test tests/**/*.test.js",
     "seed:admin": "node src/scripts/seed-admin.js",
     "seed:pruebas": "node src/scripts/seed-pruebas.js",
     "seed:demo": "node src/scripts/seed-demo.js"
