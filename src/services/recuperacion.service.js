@@ -1,7 +1,7 @@
 const Usuario = require('../models/usuario.model');
 const Recuperacion = require('../models/recuperacion.model');
 const { generarTokenHex, hashearTokenSha256, hashearClave } = require('./claves');
-const { enviarRecuperacionClave } = require('./correo');
+const { enviarRecuperacionClave } = require('./correo.service');
 
 const FORMATO_TOKEN = /^[a-f0-9]{64}$/;
 const MINUTOS_EXPIRACION = 30;

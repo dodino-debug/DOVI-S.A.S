@@ -133,6 +133,12 @@ async function registrarNovedad(req, res, next) {
       throw error;
     }
 
+    await notificacionesService.notificarNovedadCampo({
+      laborId,
+      empleadoNombre: req.session.usuario.nombre,
+      comentario
+    });
+
     res.redirigir(`/empleado/labores/${laborId}`, 'ok', 'Novedad de campo registrada.');
   } catch (error) {
     next(error);
