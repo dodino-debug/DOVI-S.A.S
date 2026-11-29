@@ -44,7 +44,7 @@
 
     <form method="POST" action="/logout">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <button type="submit" class="auth__secundario">Cerrar Sesión</button>
+      <button type="submit" class="auth__secundario"><%- include('../../partials/icono-cerrar-sesion') %>Cerrar Sesión</button>
     </form>
   </main>
 </body>

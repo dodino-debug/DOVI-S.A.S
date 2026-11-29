@@ -27,7 +27,7 @@
         <a href="/cambiar-clave">Clave</a>
         <form method="POST" action="/logout">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-          <button type="submit" class="campo-nav__salir">Salir</button>
+          <button type="submit" class="campo-nav__salir"><%- include('./icono-cerrar-sesion') %>Salir</button>
         </form>
       </nav>
     </div>
