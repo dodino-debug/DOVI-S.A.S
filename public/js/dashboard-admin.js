@@ -3,6 +3,9 @@
 
   var filas = document.querySelector('[data-filas]');
   var aviso = document.querySelector('[data-aviso]');
+  var bloqueEstados = document.querySelector('[data-distribucion-estados]');
+  var bloqueServicios = document.querySelector('[data-servicios-top]');
+  var bloqueNovedades = document.querySelector('[data-novedades-recientes]');
   if (!filas) return;
 
   var ultimo = null;
@@ -24,11 +27,22 @@
     tr.appendChild(celda(s.fechaDeseada));
 
     var td = document.createElement('td');
-    var enlace = document.createElement('a');
-    enlace.className = 'boton';
-    enlace.href = '/admin/solicitudes/' + encodeURIComponent(s.id);
-    enlace.textContent = 'Revisar solicitud';
-    td.appendChild(enlace);
+    var acciones = document.createElement('div');
+    acciones.className = 'acciones';
+
+    var revisar = document.createElement('a');
+    revisar.className = 'boton';
+    revisar.href = '/admin/solicitudes/' + encodeURIComponent(s.id);
+    revisar.textContent = 'Revisar';
+
+    var programar = document.createElement('a');
+    programar.className = 'boton boton--secundario';
+    programar.href = '/admin/labores/nueva?solicitud=' + encodeURIComponent(s.id);
+    programar.textContent = 'Programar';
+
+    acciones.appendChild(revisar);
+    acciones.appendChild(programar);
+    td.appendChild(acciones);
     tr.appendChild(td);
     return tr;
   }
@@ -41,11 +55,138 @@
     return tr;
   }
 
-  function pintar(datos) {
-    ['pendientes', 'laboresHoy', 'empleadosEnCampo'].forEach(function (clave) {
-      var el = document.querySelector('[data-metrica="' + clave + '"]');
-      if (el) el.textContent = String(datos[clave]);
+  function crearItemBarra(etiqueta, valorTexto, porcentaje, claseProgreso) {
+    var cont = document.createElement('div');
+    cont.className = 'barra-item';
+
+    var cab = document.createElement('div');
+    cab.className = 'barra-item__cabecera';
+
+    var spanEtiq = document.createElement('span');
+    spanEtiq.className = 'barra-item__etiqueta';
+    spanEtiq.textContent = etiqueta;
+
+    var spanVal = document.createElement('span');
+    spanVal.className = 'barra-item__valor';
+    spanVal.textContent = valorTexto;
+
+    cab.appendChild(spanEtiq);
+    cab.appendChild(spanVal);
+
+    var prog = document.createElement('progress');
+    prog.className = 'barra-progreso barra-progreso--' + claseProgreso;
+    prog.max = 100;
+    prog.value = Number(porcentaje) || 0;
+
+    cont.appendChild(cab);
+    cont.appendChild(prog);
+    return cont;
+  }
+
+  function pintarEstados(items) {
+    if (!bloqueEstados || !Array.isArray(items)) return;
+    bloqueEstados.replaceChildren();
+    items.forEach(function (item) {
+      bloqueEstados.appendChild(
+        crearItemBarra(
+          item.etiqueta,
+          item.cantidad + ' (' + item.porcentaje + '%)',
+          item.porcentaje,
+          item.clase
+        )
+      );
     });
+  }
+
+  function pintarServicios(items) {
+    if (!bloqueServicios || !Array.isArray(items)) return;
+    bloqueServicios.replaceChildren();
+    if (items.length === 0) {
+      var p = document.createElement('p');
+      p.className = 'vacio vacio--bloque';
+      p.textContent = 'Aún no hay solicitudes registradas para calcular el ranking.';
+      bloqueServicios.appendChild(p);
+      return;
+    }
+    items.forEach(function (srv) {
+      var textoTotal = srv.total + ' ' + (srv.total === 1 ? 'solicitud' : 'solicitudes');
+      bloqueServicios.appendChild(crearItemBarra(srv.nombre, textoTotal, srv.porcentaje, 'ok'));
+    });
+  }
+
+  function pintarNovedades(items) {
+    if (!bloqueNovedades || !Array.isArray(items)) return;
+    bloqueNovedades.replaceChildren();
+    if (items.length === 0) {
+      var p = document.createElement('p');
+      p.className = 'vacio';
+      p.textContent = 'Aún no se han registrado novedades de campo.';
+      bloqueNovedades.appendChild(p);
+      return;
+    }
+
+    var ul = document.createElement('ul');
+    ul.className = 'actividad-lista';
+
+    items.forEach(function (n) {
+      var li = document.createElement('li');
+      li.className = 'actividad-item';
+
+      var cab = document.createElement('div');
+      cab.className = 'actividad-item__cabecera';
+
+      var info = document.createElement('div');
+      var autor = document.createElement('strong');
+      autor.textContent = n.autor;
+      var meta = document.createElement('span');
+      meta.className = 'dato-secundario';
+      meta.textContent = n.servicio + ' · ' + n.predio + ' · ' + n.estadoLabor + ' · ' + n.registrada;
+      info.appendChild(autor);
+      info.appendChild(meta);
+
+      var enlace = document.createElement('a');
+      enlace.className = 'boton boton--secundario';
+      enlace.href = '/admin/labores/' + encodeURIComponent(n.laborId);
+      enlace.textContent = 'Ver labor #' + n.laborId;
+
+      cab.appendChild(info);
+      cab.appendChild(enlace);
+
+      var texto = document.createElement('p');
+      texto.className = 'actividad-item__texto';
+      texto.textContent = n.comentario;
+
+      li.appendChild(cab);
+      li.appendChild(texto);
+      ul.appendChild(li);
+    });
+
+    bloqueNovedades.appendChild(ul);
+  }
+
+  function pintar(datos) {
+    [
+      'pendientes',
+      'laboresActivas',
+      'laboresHoy',
+      'completadasMes',
+      'empleadosEnCampo',
+      'totalLabores'
+    ].forEach(function (clave) {
+      var el = document.querySelector('[data-metrica="' + clave + '"]');
+      if (el && datos[clave] !== undefined) el.textContent = String(datos[clave]);
+    });
+
+    var elHa = document.querySelector('[data-metrica="hectareasTrabajadas"]');
+    if (elHa && datos.hectareasTrabajadas !== undefined) {
+      elHa.textContent = Number(datos.hectareasTrabajadas).toLocaleString('es-CO', {
+        maximumFractionDigits: 2
+      });
+    }
+
+    pintarEstados(datos.distribucionEstados);
+    pintarServicios(datos.serviciosTop);
+    pintarNovedades(datos.novedades);
 
     filas.replaceChildren();
     if (datos.solicitudes.length === 0) {
@@ -78,7 +219,7 @@
         ultimo = huella;
         pintar(datos);
       }
-    } catch (error) {
+    } catch {
       if (aviso) aviso.hidden = false;
     } finally {
       enCurso = false;

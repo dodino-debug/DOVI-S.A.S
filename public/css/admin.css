@@ -595,3 +595,130 @@ body.portal-cliente::before {
 @media (max-width: 600px) {
   .metricas--reporte { grid-template-columns: 1fr; }
 }
+
+/* Dashboard consolidado con barras CSS nativas (Fase 5) */
+.metricas--dashboard {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.metricas--dashboard .metrica__valor {
+  font-size: 38px;
+}
+
+.panel-doble {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 28px;
+}
+
+.tarjeta--panel {
+  margin-top: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.barras-bloque {
+  flex: 1;
+  padding: 0 24px 20px;
+  display: grid;
+  gap: 14px;
+}
+
+.barra-item__cabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+.barra-item__etiqueta {
+  font-weight: 500;
+  color: #333;
+}
+
+.barra-item__valor {
+  font-size: 13px;
+  color: #5f6b63;
+  white-space: nowrap;
+}
+
+.barra-progreso {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 11px;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #e6ece7;
+}
+
+.barra-progreso::-webkit-progress-bar {
+  background: #e6ece7;
+  border-radius: 999px;
+}
+
+.barra-progreso::-webkit-progress-value {
+  border-radius: 999px;
+  background: #2d5a27;
+}
+
+.barra-progreso::-moz-progress-bar {
+  border-radius: 999px;
+  background: #2d5a27;
+}
+
+.barra-progreso--pendiente::-webkit-progress-value { background: #c27803; }
+.barra-progreso--pendiente::-moz-progress-bar { background: #c27803; }
+.barra-progreso--proceso::-webkit-progress-value { background: #1d4ed8; }
+.barra-progreso--proceso::-moz-progress-bar { background: #1d4ed8; }
+.barra-progreso--ok::-webkit-progress-value { background: #2d5a27; }
+.barra-progreso--ok::-moz-progress-bar { background: #2d5a27; }
+.barra-progreso--peligro::-webkit-progress-value { background: #9b2c1c; }
+.barra-progreso--peligro::-moz-progress-bar { background: #9b2c1c; }
+
+.actividad-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.actividad-item {
+  padding: 12px 16px;
+  background: #f8faf8;
+  border: 1px solid #dfe6df;
+  border-radius: 8px;
+}
+
+.actividad-item__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.actividad-item__texto {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: #333;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 1180px) {
+  .metricas--dashboard { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  .panel-doble { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 700px) {
+  .metricas--dashboard { grid-template-columns: 1fr; }
+}

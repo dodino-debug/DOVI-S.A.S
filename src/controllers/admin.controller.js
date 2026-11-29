@@ -1,4 +1,4 @@
-const Dashboard = require('../models/dashboard.model');
+const dashboardService = require('../services/dashboard.service');
 const Solicitud = require('../models/solicitud.model');
 const Labor = require('../models/labor.model');
 const notificacionesService = require('../services/notificaciones.service');
@@ -15,7 +15,7 @@ const CONFIRMACION = {
 
 async function mostrarDashboard(req, res, next) {
   try {
-    const datos = await Dashboard.obtenerDashboard();
+    const datos = await dashboardService.obtenerResumenOperativo();
     res.render('pages/admin/dashboard', { resumen: datos, solicitudes: datos.solicitudes });
   } catch (error) {
     next(error);
@@ -24,7 +24,7 @@ async function mostrarDashboard(req, res, next) {
 
 async function datosDashboard(req, res, next) {
   try {
-    const datos = await Dashboard.obtenerDashboard();
+    const datos = await dashboardService.obtenerResumenOperativo();
     res.set('Cache-Control', 'no-store');
     res.json(datos);
   } catch (error) {

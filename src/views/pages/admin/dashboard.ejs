@@ -1,22 +1,86 @@
 <%- include('../../partials/admin-inicio', { titulo: 'Tablero de Control', activo: 'dashboard' }) %>
 
-<section class="encabezado">
-  <h1>Tablero de Control Operativo</h1>
-  <p>Resumen de labores y solicitudes activas para hoy</p>
+<section class="encabezado encabezado--accion">
+  <div>
+    <h1>Tablero de Control Operativo</h1>
+    <p>Métricas en tiempo real, distribución de labores y actividad reciente en campo</p>
+  </div>
+  <div class="acciones">
+    <a class="boton boton--grande" href="/admin/labores/nueva">+ Programar Labor</a>
+    <a class="boton boton--grande boton--secundario" href="/admin/reportes">Ver Reportes</a>
+  </div>
 </section>
 
-<section class="metricas">
-  <article class="metrica">
+<section class="metricas metricas--dashboard" aria-label="Indicadores principales">
+  <article class="metrica metrica--compacta">
     <p class="metrica__etiqueta">Solicitudes Pendientes</p>
     <p class="metrica__valor" data-metrica="pendientes"><%= resumen.pendientes %></p>
   </article>
-  <article class="metrica">
-    <p class="metrica__etiqueta">Labores Para Hoy</p>
-    <p class="metrica__valor" data-metrica="laboresHoy"><%= resumen.laboresHoy %></p>
+  <article class="metrica metrica--compacta">
+    <p class="metrica__etiqueta">Labores Activas</p>
+    <p class="metrica__valor" data-metrica="laboresActivas"><%= resumen.laboresActivas %></p>
+    <p class="dato-secundario">Para hoy: <span data-metrica="laboresHoy"><%= resumen.laboresHoy %></span></p>
   </article>
-  <article class="metrica">
+  <article class="metrica metrica--compacta">
+    <p class="metrica__etiqueta">Completadas (Mes)</p>
+    <p class="metrica__valor" data-metrica="completadasMes"><%= resumen.completadasMes %></p>
+  </article>
+  <article class="metrica metrica--compacta">
+    <p class="metrica__etiqueta">Hectáreas Trabajadas</p>
+    <p class="metrica__valor" data-metrica="hectareasTrabajadas">
+      <%= resumen.hectareasTrabajadas.toLocaleString('es-CO', { maximumFractionDigits: 2 }) %>
+    </p>
+    <p class="dato-secundario">ha completadas acumuladas</p>
+  </article>
+  <article class="metrica metrica--compacta">
     <p class="metrica__etiqueta">Empleados en Campo</p>
     <p class="metrica__valor" data-metrica="empleadosEnCampo"><%= resumen.empleadosEnCampo %></p>
+  </article>
+</section>
+
+<section class="panel-doble" aria-label="Resumen visual operativo">
+  <article class="tarjeta tarjeta--panel">
+    <h2>Distribución de Labores por Estado</h2>
+    <div class="barras-bloque" data-distribucion-estados>
+      <% resumen.distribucionEstados.forEach(function (item) { %>
+        <div class="barra-item">
+          <div class="barra-item__cabecera">
+            <span class="barra-item__etiqueta"><%= item.etiqueta %></span>
+            <span class="barra-item__valor"><%= item.cantidad %> (<%= item.porcentaje %>%)</span>
+          </div>
+          <progress class="barra-progreso barra-progreso--<%= item.clase %>"
+                    value="<%= item.porcentaje %>"
+                    max="100"
+                    aria-label="<%= item.etiqueta %>: <%= item.porcentaje %>%"></progress>
+        </div>
+      <% }) %>
+    </div>
+    <div class="tarjeta__nota">
+      <span>Total histórico de órdenes: <strong data-metrica="totalLabores"><%= resumen.totalLabores %></strong></span>
+    </div>
+  </article>
+
+  <article class="tarjeta tarjeta--panel">
+    <h2>Servicios Más Solicitados</h2>
+    <div class="barras-bloque" data-servicios-top>
+      <% if (resumen.serviciosTop.length === 0) { %>
+        <p class="vacio vacio--bloque">Aún no hay solicitudes registradas para calcular el ranking.</p>
+      <% } else { resumen.serviciosTop.forEach(function (srv) { %>
+        <div class="barra-item">
+          <div class="barra-item__cabecera">
+            <span class="barra-item__etiqueta"><%= srv.nombre %></span>
+            <span class="barra-item__valor"><%= srv.total %> <%= srv.total === 1 ? 'solicitud' : 'solicitudes' %></span>
+          </div>
+          <progress class="barra-progreso barra-progreso--ok"
+                    value="<%= srv.porcentaje %>"
+                    max="100"
+                    aria-label="<%= srv.nombre %>: <%= srv.total %>"></progress>
+        </div>
+      <% }); } %>
+    </div>
+    <div class="tarjeta__nota">
+      <span>Top 5 servicios por volumen histórico de solicitudes.</span>
+    </div>
   </article>
 </section>
 
@@ -43,7 +107,12 @@
             <td><%= s.predio %></td>
             <td><%= s.labor %></td>
             <td><%= s.fechaDeseada %></td>
-            <td><a class="boton" href="/admin/solicitudes/<%= s.id %>">Revisar solicitud</a></td>
+            <td>
+              <div class="acciones">
+                <a class="boton" href="/admin/solicitudes/<%= s.id %>">Revisar</a>
+                <a class="boton boton--secundario" href="/admin/labores/nueva?solicitud=<%= s.id %>">Programar</a>
+              </div>
+            </td>
           </tr>
         <% }); } %>
       </tbody>
@@ -52,6 +121,37 @@
   <div class="tarjeta__nota">
     <span>Seleccione una solicitud para revisarla o programar la labor.</span>
     <span class="aviso" data-aviso hidden>No se pudo actualizar. Reintentando…</span>
+  </div>
+</section>
+
+<section class="tarjeta">
+  <div class="tarjeta__cabecera">
+    <h2>Últimas Novedades de Campo</h2>
+    <a class="boton boton--secundario" href="/admin/labores">Ver todas las labores</a>
+  </div>
+  <div class="formulario" data-novedades-recientes>
+    <% if (resumen.novedades.length === 0) { %>
+      <p class="vacio">Aún no se han registrado novedades de campo.</p>
+    <% } else { %>
+      <ul class="actividad-lista">
+        <% resumen.novedades.forEach(function (n) { %>
+          <li class="actividad-item">
+            <div class="actividad-item__cabecera">
+              <div>
+                <strong><%= n.autor %></strong>
+                <span class="dato-secundario">
+                  <%= n.servicio %> · <%= n.predio %> · <%= n.estadoLabor %> · <%= n.registrada %>
+                </span>
+              </div>
+              <a class="boton boton--secundario" href="/admin/labores/<%= n.laborId %>">
+                Ver labor #<%= n.laborId %>
+              </a>
+            </div>
+            <p class="actividad-item__texto"><%= n.comentario %></p>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
   </div>
 </section>
 
