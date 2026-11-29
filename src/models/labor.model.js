@@ -345,6 +345,35 @@ async function contarEmpleadosActivosValidos(db, empleadoIds) {
   return rows[0].total;
 }
 
+async function listarIdsCuadrillaEnTx(db, laborId) {
+  const { rows } = await db.query(
+    'SELECT id_empleado AS id FROM labor_empleado WHERE id_labor = $1',
+    [laborId]
+  );
+  return rows.map((r) => r.id);
+}
+
+async function buscarConflictosEmpleadosEnFecha(db, { empleadoIds, fecha, excluirLaborId = null }) {
+  if (!Array.isArray(empleadoIds) || empleadoIds.length === 0) return [];
+  const { rows } = await db.query(
+    `SELECT DISTINCT u.id_usuario AS empleado_id,
+                     u.nombre_completo AS empleado_nombre,
+                     TO_CHAR(l.fecha_programada, 'YYYY-MM-DD') AS fecha_programada,
+                     l.id_labor AS labor_id,
+                     l.estado_labor AS estado
+       FROM labor_empleado le
+       JOIN labores l ON l.id_labor = le.id_labor
+       JOIN usuarios u ON u.id_usuario = le.id_empleado
+      WHERE le.id_empleado = ANY($1::int[])
+        AND l.fecha_programada = $2::date
+        AND l.estado_labor <> 'CANCELADA'
+        AND ($3::int IS NULL OR l.id_labor <> $3::int)
+      ORDER BY u.nombre_completo ASC, l.id_labor ASC`,
+    [empleadoIds, fecha, excluirLaborId]
+  );
+  return rows;
+}
+
 async function insertarLabor(db, { solicitudId, fecha, hora, observaciones }) {
   const { rows } = await db.query(
     `INSERT INTO labores (id_solicitud, fecha_programada, hora_programada, estado_labor, observaciones)
@@ -367,7 +396,10 @@ async function reemplazarCuadrilla(db, laborId, empleadoIds) {
 
 async function bloquearLabor(db, laborId) {
   const { rows } = await db.query(
-    `SELECT id_labor AS id, id_solicitud AS solicitud_id, estado_labor AS estado
+    `SELECT id_labor AS id,
+            id_solicitud AS solicitud_id,
+            estado_labor AS estado,
+            TO_CHAR(fecha_programada, 'YYYY-MM-DD') AS fecha_programada
        FROM labores
       WHERE id_labor = $1
         FOR UPDATE`,
@@ -454,6 +486,8 @@ module.exports = {
   registrarHistorialAprobacion,
   validarFechaEnServidor,
   contarEmpleadosActivosValidos,
+  listarIdsCuadrillaEnTx,
+  buscarConflictosEmpleadosEnFecha,
   insertarLabor,
   reemplazarCuadrilla,
   bloquearLabor,

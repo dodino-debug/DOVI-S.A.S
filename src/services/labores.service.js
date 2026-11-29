@@ -31,6 +31,28 @@ async function verificarCuadrillaActiva(db, empleadoIds) {
   return unicos;
 }
 
+async function verificarDisponibilidadEmpleados(db, { empleadoIds, fecha, excluirLaborId = null }) {
+  const unicos = deduplicarIds(empleadoIds);
+  if (unicos.length === 0 || !fecha) return;
+
+  const conflictos = await Labor.buscarConflictosEmpleadosEnFecha(db, {
+    empleadoIds: unicos,
+    fecha,
+    excluirLaborId
+  });
+
+  if (!conflictos || conflictos.length === 0) return;
+
+  const nombresUnicos = [...new Set(conflictos.map((c) => c.empleado_nombre).filter(Boolean))];
+  const fechaConflicto = conflictos[0].fecha_programada || fecha;
+  const mensaje =
+    nombresUnicos.length === 1
+      ? `El empleado ${nombresUnicos[0]} ya tiene otra labor programada para el ${fechaConflicto}.`
+      : `Los empleados ${nombresUnicos.join(', ')} ya tienen otra labor programada para el ${fechaConflicto}.`;
+
+  throw errorNegocio(mensaje, 409);
+}
+
 async function programarLabor({ solicitudId, adminId, fecha, hora, observaciones, empleados }) {
   return Labor.ejecutarEnTransaccion(async (db) => {
     const fechaVigente = await Labor.validarFechaEnServidor(db, fecha);
@@ -56,6 +78,11 @@ async function programarLabor({ solicitudId, adminId, fecha, hora, observaciones
     }
 
     const empleadosUnicos = await verificarCuadrillaActiva(db, empleados);
+    await verificarDisponibilidadEmpleados(db, {
+      empleadoIds: empleadosUnicos,
+      fecha,
+      excluirLaborId: null
+    });
 
     if (solicitud.estado === 'PENDIENTE') {
       const accion = fecha === solicitud.fecha_esperada ? 'APROBADA' : 'REAGENDADA';
@@ -98,6 +125,13 @@ async function actualizarProgramacion({ laborId, fecha, hora, observaciones }) {
       );
     }
 
+    const empleadosActuales = await Labor.listarIdsCuadrillaEnTx(db, laborId);
+    await verificarDisponibilidadEmpleados(db, {
+      empleadoIds: empleadosActuales,
+      fecha,
+      excluirLaborId: laborId
+    });
+
     await Labor.actualizarProgramacion(db, { laborId, fecha, hora, observaciones });
     return labor;
   });
@@ -116,6 +150,11 @@ async function actualizarCuadrilla({ laborId, empleados }) {
     }
 
     const empleadosUnicos = await verificarCuadrillaActiva(db, empleados);
+    await verificarDisponibilidadEmpleados(db, {
+      empleadoIds: empleadosUnicos,
+      fecha: labor.fecha_programada,
+      excluirLaborId: laborId
+    });
     await Labor.reemplazarCuadrilla(db, laborId, empleadosUnicos);
     return labor;
   });
