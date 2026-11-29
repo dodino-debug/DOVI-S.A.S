@@ -90,11 +90,35 @@
 
 [data-tema="oscuro"] :is(.encabezado p, .metrica__etiqueta, .detalle dt, td.id, .tarjeta .vacio, .tarjeta__nota,
   .pie__interior, .dato-secundario, .notif-vacio, .notif-item__fecha, .actividad-item__texto, .auth__subtitulo,
-  .auth__mensaje, .auth__enlace-pie, .linea-tiempo__paso p, .campo-main p, .campo-main dt, .campo-main dd) {
+  .auth__mensaje, .auth__enlace-pie, .linea-tiempo__paso p, .campo-main p, .campo-main dt, .campo-main dd,
+  .formulario__dato, .formulario__ayuda, .cuadrilla-grupo legend) {
   color: var(--tema-secundario);
 }
 
-[data-tema="oscuro"] :is(td, .tarjeta__nota, .pie__interior) { border-color: var(--tema-borde); }
+[data-tema="oscuro"] :is(td, .tarjeta__nota, .pie__interior, .detalle-par--ancho, .cuadrilla-grupo) {
+  border-color: var(--tema-borde);
+}
+
+[data-tema="oscuro"] .accion-desplegable__panel {
+  background: var(--tema-superficie);
+  border-color: var(--tema-borde);
+}
+
+[data-tema="oscuro"] .accion-desplegable--peligro .accion-desplegable__panel {
+  border-color: #8f4a43;
+}
+
+[data-tema="oscuro"] .boton.boton--peligro-sutil {
+  background: #362020;
+  border-color: #9e544d;
+  color: #f4b3ac;
+}
+
+[data-tema="oscuro"] .boton.boton--peligro-sutil:is(:hover, :focus-visible) {
+  background: #472828;
+  border-color: #c9736b;
+  color: #ffd5d0;
+}
 [data-tema="oscuro"] :is(.metrica__valor, .auth__enlace-pie a, .portal-barra a, .enlace-volver, .enlace-tel,
   .tarjeta a:not(.boton), .card a:not(.btn, .boton, .filtro-pill), .portal-servicios a:not(.boton)) {
   color: var(--tema-enlace);

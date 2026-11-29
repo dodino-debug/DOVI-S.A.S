@@ -808,3 +808,93 @@ body.portal-cliente::before {
   border: 1px solid #d6ddd6;
   border-radius: 6px;
 }
+
+/* Detalle de labor compacto y acciones desplegables nativas */
+.detalle--grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 32px;
+  padding: 18px 24px 24px;
+}
+
+.detalle-par {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.detalle-par--ancho {
+  grid-column: 1 / -1;
+  padding-top: 8px;
+  border-top: 1px solid #e6ebe6;
+}
+
+.labor-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 24px;
+  align-items: start;
+}
+
+.labor-acciones-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.accion-desplegable {
+  flex: 0 1 auto;
+}
+
+.accion-desplegable[open] {
+  flex: 1 1 100%;
+  max-width: 680px;
+}
+
+.accion-desplegable__btn {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  padding: 10px 16px;
+}
+
+.accion-desplegable__btn::-webkit-details-marker {
+  display: none;
+}
+
+.boton.boton--peligro-sutil {
+  color: #9b2c1c;
+  background: #fff5f4;
+  border: 1px solid #dfa8a2;
+}
+
+.boton.boton--peligro-sutil:hover,
+.boton.boton--peligro-sutil:focus-visible {
+  color: #7f2215;
+  background: #fde8e5;
+  border-color: #9b2c1c;
+}
+
+.accion-desplegable__panel {
+  margin-top: 12px;
+  background: #fff;
+  border: 1px solid #d6ddd6;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.accion-desplegable--peligro .accion-desplegable__panel {
+  border-color: #e6bdb7;
+}
+
+@media (max-width: 960px) {
+  .labor-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 760px) {
+  .detalle--grid { grid-template-columns: 1fr; gap: 14px; }
+}
