@@ -38,7 +38,17 @@ async function lista(req, res, next) {
 }
 
 function formularioNuevo(req, res) {
-  mostrarForm(res, 200, { id: null, nombre: '', correo: '', telefono: '' }, []);
+  mostrarForm(
+    res,
+    200,
+    {
+      id: null,
+      nombre: texto(req.query.nombre).slice(0, 150),
+      correo: texto(req.query.correo).toLowerCase().slice(0, 100),
+      telefono: texto(req.query.telefono).slice(0, 20)
+    },
+    []
+  );
 }
 
 async function crear(req, res, next) {

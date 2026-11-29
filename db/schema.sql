@@ -166,6 +166,23 @@ CREATE TABLE IF NOT EXISTS notificaciones (
 CREATE INDEX IF NOT EXISTS idx_notificaciones_usuario_leida
   ON notificaciones (id_usuario, leida, fecha_creacion DESC);
 
+-- [+] Prospectos / Interesados en ser clientes (Landing pública)
+CREATE TABLE IF NOT EXISTS prospectos (
+  id                SERIAL PRIMARY KEY,
+  nombre_completo   VARCHAR(120) NOT NULL CHECK (BTRIM(nombre_completo) <> ''),
+  empresa_o_finca   VARCHAR(120),
+  telefono          VARCHAR(30)  NOT NULL CHECK (BTRIM(telefono) <> ''),
+  correo            VARCHAR(150) NOT NULL CHECK (BTRIM(correo) <> ''),
+  municipio         VARCHAR(100),
+  servicio_interes  VARCHAR(120),
+  mensaje           TEXT,
+  estado            VARCHAR(20)  NOT NULL DEFAULT 'NUEVO'
+                    CHECK (estado IN ('NUEVO', 'CONTACTADO', 'CONVERTIDO', 'DESCARTADO')),
+  creado_en         TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_prospectos_estado_fecha
+  ON prospectos (estado, creado_en DESC);
+
 -- ===== Sesiones (técnica, para connect-pg-simple) =====
 CREATE TABLE IF NOT EXISTS session (
   sid    VARCHAR NOT NULL PRIMARY KEY,

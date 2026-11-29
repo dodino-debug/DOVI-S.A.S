@@ -1,6 +1,7 @@
 const router = require('express').Router();
 const admin = require('../controllers/admin.controller');
 const labores = require('../controllers/labores.controller');
+const prospectos = require('../controllers/prospectos.controller');
 const reportes = require('../controllers/reportes.controller');
 const servicios = require('../controllers/servicios.controller');
 const usuarios = require('../controllers/usuarios.controller');
@@ -19,6 +20,7 @@ const {
 } = require('../validators/labor.validator');
 const { validarEstadoActivo } = require('../validators/comun.validator');
 const { validarFiltrosReporte } = require('../validators/reporte.validator');
+const { validarEstadoProspecto } = require('../validators/prospecto.validator');
 const { requerirRol, requerirRolApi } = require('../middlewares/auth');
 const { evitarCache } = require('../middlewares/cache');
 const setAdminMenu = require('../middlewares/adminMenu');
@@ -44,6 +46,9 @@ router.get('/admin/labores/:id', labores.detalle);
 router.post('/admin/labores/:id/programacion', validarEditarLabor, labores.actualizarProgramacion);
 router.post('/admin/labores/:id/cuadrilla', validarAsignarCuadrilla, labores.actualizarCuadrilla);
 router.post('/admin/labores/:id/cancelar', validarCancelarLabor, labores.cancelar);
+
+router.get('/admin/prospectos', prospectos.lista);
+router.post('/admin/prospectos/:id/estado', validarEstadoProspecto, prospectos.cambiarEstado);
 
 router.get('/admin/clientes', clientes.lista);
 router.get('/admin/clientes/nuevo', clientes.formularioNuevo);

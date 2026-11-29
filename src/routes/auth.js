@@ -35,7 +35,6 @@ const limitarRestablecer = rateLimit({
   message: 'Demasiados intentos de restablecimiento. Espera unos minutos e inténtalo de nuevo.'
 });
 
-router.get('/', (req, res) => res.redirect('/login'));
 router.get('/login', evitarCache, auth.mostrarLogin);
 router.post('/login', evitarCache, limitarLogin, validarLogin, auth.procesarLogin);
 router.post('/logout', auth.cerrarSesion);

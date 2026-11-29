@@ -1,0 +1,69 @@
+<%- include('../../partials/publico-inicio', {
+  titulo: 'Servicios Agrícolas en Campo',
+  activo: 'servicios'
+}) %>
+
+<section class="hero" aria-labelledby="hero-titulo">
+  <div class="hero__overlay">
+    <div class="l-contenedor hero__contenido">
+      <span class="hero__etiqueta">Operación agrícola con respaldo digital</span>
+      <h1 id="hero-titulo">Impulsamos la <span class="hero-acento">productividad </span>de tu predio con cuadrillas expertas y <span class="hero-acento"> control en tiempo real</span></h1>
+      <p class="hero__descripcion">
+        En <strong>DOVI S.A.S.</strong> coordinamos cosecha de palma de aceite, siembra, mantenimiento y asistencia técnica
+        con programación transparente, trazabilidad en campo y reportes consolidados para tu operación.
+      </p>
+      <div class="hero__acciones">
+        <a class="l-btn l-btn--primario" href="/quiero-ser-cliente">Quiero ser cliente</a>
+        <a class="l-btn l-btn--borde-claro" href="#servicios">Explorar servicios</a>
+      </div>
+      <ul class="hero__pilares">
+        <li>Cuadrillas capacitadas en campo</li>
+        <li>Seguimiento digital paso a paso</li>
+        <li>Reportes operativos en PDF y CSV</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="servicios" class="seccion seccion--clara" aria-labelledby="titulo-servicios">
+  <div class="l-contenedor">
+    <div class="seccion__cabecera">
+      <div>
+        <span class="seccion__eyebrow">Portafolio de Campo</span>
+        <h2 id="titulo-servicios">Servicios Agrícolas Especializados</h2>
+        <p class="seccion__subtitulo">
+          Soluciones operativas diseñadas para cultivos productivos, con asignación formal de personal y control de avance.
+        </p>
+      </div>
+      <div class="carrusel-controles" aria-label="Controles de desplazamiento de servicios">
+        <button type="button" class="carrusel-btn" data-carrusel-prev aria-label="Ver servicio anterior">←</button>
+        <button type="button" class="carrusel-btn" data-carrusel-next aria-label="Ver siguiente servicio">→</button>
+      </div>
+    </div>
+
+    <% if (!servicios.length) { %>
+      <p class="estado-vacio">Consulta con nuestro equipo por el portafolio de servicios disponibles para tu finca.</p>
+    <% } else { %>
+      <div class="servicios-pista" data-carrusel-pista>
+        <% servicios.forEach(function (s) { %>
+          <article class="servicio-card">
+            <img class="servicio-card__img" src="<%= s.imagen %>" alt="" loading="lazy">
+            <div class="servicio-card__velo">
+              <span class="servicio-card__etiqueta"><%= s.etiqueta %></span>
+              <div class="servicio-card__pie">
+                <h3><%= s.nombre %></h3>
+                <p><%= s.descripcion %></p>
+                <a class="servicio-card__cta"
+                   href="/quiero-ser-cliente?servicio=<%= encodeURIComponent(s.nombre) %>">
+                  Solicitar información →
+                </a>
+              </div>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<%- include('../../partials/publico-fin') %>
