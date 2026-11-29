@@ -1,0 +1,127 @@
+<%- include('../../partials/publico-inicio', {
+  titulo: 'Quiero ser cliente',
+  activo: 'quiero-ser-cliente',
+  descripcion: 'Solicita información, cotización o vinculación como cliente de servicios agrícolas con DOVI S.A.S.'
+}) %>
+
+<section id="quiero-ser-cliente" class="seccion seccion--clara seccion--pagina" aria-labelledby="titulo-prospectos">
+  <div class="l-contenedor captacion-grid">
+    <div class="captacion-info">
+      <span class="seccion__eyebrow">Empieza con nosotros</span>
+      <h1 id="titulo-prospectos" class="pagina-titulo">Quiero ser cliente de DOVI S.A.S.</h1>
+      <p class="captacion-info__texto">
+        Déjanos los datos de tu finca o empresa y el servicio que necesitas. Nuestro equipo te contactará para coordinar
+        tu vinculación y activar tu acceso al portal de clientes.
+      </p>
+
+      <ol class="pasos-vinculacion">
+        <li><strong>Envía tu solicitud:</strong> indícanos el municipio, la finca y el servicio de interés.</li>
+        <li><strong>Contacto personalizado:</strong> un asesor valida los detalles técnicos y cobertura en tu zona.</li>
+        <li><strong>Acceso a la plataforma:</strong> te creamos tu cuenta para gestionar predios, solicitudes y seguimiento.</li>
+      </ol>
+
+      <% if ((contacto.telefono && contacto.telUrl) || (contacto.correo && contacto.mailtoUrl) || contacto.whatsappUrl) { %>
+        <div class="captacion-contacto">
+          <% if (contacto.telefono && contacto.telUrl) { %>
+            <p><strong>Teléfono / WhatsApp:</strong> <a href="<%= contacto.telUrl %>"><%= contacto.telefono %></a></p>
+          <% } %>
+          <% if (contacto.correo && contacto.mailtoUrl) { %>
+            <p><strong>Correo de atención:</strong> <a href="<%= contacto.mailtoUrl %>"><%= contacto.correo %></a></p>
+          <% } %>
+          <% if (contacto.whatsappUrl) { %>
+            <p class="captacion-contacto__wa">
+              <a class="l-btn l-btn--whatsapp"
+                 href="<%= contacto.whatsappUrl %>"
+                 target="_blank"
+                 rel="noopener noreferrer">
+                Escribir por WhatsApp
+              </a>
+            </p>
+          <% } %>
+        </div>
+      <% } %>
+    </div>
+
+    <div class="captacion-card">
+      <h2>Solicita vinculación o cotización</h2>
+
+      <% if (locals.flash) { %>
+        <p class="l-alerta l-alerta--<%= flash.tipo %>" role="status"><%= flash.texto %></p>
+      <% } %>
+
+      <% if (errores.length) { %>
+        <ul class="l-alerta l-alerta--error l-errores" role="alert">
+          <% errores.forEach(function (err) { %><li><%= err %></li><% }) %>
+        </ul>
+      <% } %>
+
+      <form class="l-form" method="POST" action="/prospectos" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+        <div class="campo-trampa" aria-hidden="true">
+          <label for="sitio_web">Sitio web</label>
+          <input id="sitio_web" name="sitio_web" type="text" tabindex="-1" autocomplete="off">
+        </div>
+
+        <div class="l-form__fila">
+          <div>
+            <label for="nombre_completo">Nombre completo *</label>
+            <input id="nombre_completo" name="nombre_completo" type="text" maxlength="120"
+                   value="<%= formulario.nombre_completo %>" required autocomplete="name">
+          </div>
+          <div>
+            <label for="empresa_o_finca">Finca o empresa</label>
+            <input id="empresa_o_finca" name="empresa_o_finca" type="text" maxlength="120"
+                   value="<%= formulario.empresa_o_finca %>" placeholder="Ej. Finca La Palma">
+          </div>
+        </div>
+
+        <div class="l-form__fila">
+          <div>
+            <label for="telefono">Teléfono / WhatsApp *</label>
+            <input id="telefono" name="telefono" type="tel" maxlength="30" inputmode="tel"
+                   value="<%= formulario.telefono %>" placeholder="Ej. 300 123 4567" required>
+          </div>
+          <div>
+            <label for="correo">Correo electrónico *</label>
+            <input id="correo" name="correo" type="email" maxlength="150"
+                   value="<%= formulario.correo %>" placeholder="nombre@ejemplo.com" required autocomplete="email">
+          </div>
+        </div>
+
+        <div class="l-form__fila">
+          <div>
+            <label for="municipio">Municipio / Zona</label>
+            <input id="municipio" name="municipio" type="text" maxlength="100"
+                   value="<%= formulario.municipio %>" placeholder="Ej. Aguachica, Cesar">
+          </div>
+          <div>
+            <label for="servicio_interes">Servicio de interés</label>
+            <select id="servicio_interes" name="servicio_interes">
+              <option value="">Selecciona un servicio</option>
+              <% servicios.forEach(function (s) { %>
+                <option value="<%= s.nombre %>"<%- formulario.servicio_interes === s.nombre ? ' selected' : '' %>>
+                  <%= s.nombre %>
+                </option>
+              <% }) %>
+              <% if (servicioPersonalizado) { %>
+                <option value="<%= servicioPersonalizado %>" selected><%= servicioPersonalizado %></option>
+              <% } %>
+              <option value="Otro servicio agrícola"<%- formulario.servicio_interes === 'Otro servicio agrícola' ? ' selected' : '' %>>
+                Otro servicio agrícola
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <label for="mensaje">Mensaje o detalles adicionales (opcional)</label>
+        <textarea id="mensaje" name="mensaje" rows="3" maxlength="1000"
+                  placeholder="Cuéntanos hectáreas aproximadas, ubicación o fechas estimadas"><%= formulario.mensaje %></textarea>
+
+        <button type="submit" class="l-btn l-btn--primario l-btn--ancho">Enviar solicitud de información</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<%- include('../../partials/publico-fin') %>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= locals.titulo ? titulo + ' | DOVI S.A.S.' : 'DOVI S.A.S. | Gestión y Servicios Agrícolas en Campo' %></title>
+  <meta name="description" content="<%= locals.descripcion || 'DOVI S.A.S. ofrece cosecha de palma de aceite, siembra, mantenimiento y asistencia técnica con seguimiento en tiempo real y reportes operativos.' %>">
+  <link rel="icon" href="/img/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/img/favicon-16.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/landing.css">
+</head>
+<body class="landing">
+  <header class="nav-publica">
+    <div class="nav-publica__interior l-contenedor">
+      <a class="nav-marca" href="/">
+        <img src="/img/icon-192.png" alt="Logo DOVI S.A.S." width="44" height="44">
+        <span class="nav-marca__texto">
+          <strong>DOVI S.A.S.</strong>
+          <small>Servicios Agrícolas</small>
+        </span>
+      </a>
+
+      <button type="button"
+              class="nav-toggle"
+              aria-expanded="false"
+              aria-controls="menu-publico"
+              aria-label="Abrir menú principal"
+              data-nav-toggle>
+        ☰
+      </button>
+
+      <nav class="nav-enlaces" id="menu-publico" aria-label="Navegación principal">
+        <a href="/"<%- locals.activo === 'servicios' ? ' aria-current="page"' : '' %>>Servicios</a>
+        <a href="/como-funciona"<%- locals.activo === 'como-funciona' ? ' aria-current="page"' : '' %>>Cómo funciona</a>
+        <a href="/quiero-ser-cliente"<%- locals.activo === 'quiero-ser-cliente' ? ' aria-current="page"' : '' %>>Quiero ser cliente</a>
+        <% if (rutaPanel) { %>
+          <a class="l-btn l-btn--nav" href="<%= rutaPanel %>">Ir a mi panel</a>
+        <% } else { %>
+          <a class="l-btn l-btn--nav" href="/login">Iniciar sesión</a>
+        <% } %>
+      </nav>
+    </div>
+  </header>
+
+  <main>

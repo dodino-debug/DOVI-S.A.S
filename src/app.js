@@ -8,6 +8,7 @@ const { tokenCsrf, verificarCsrf } = require('./middlewares/csrf');
 const flash = require('./middlewares/flash');
 const sesionVigente = require('./middlewares/sesion-vigente');
 const cargarContadorNotificaciones = require('./middlewares/notificaciones');
+const publicoRoutes = require('./routes/publico');
 const authRoutes = require('./routes/auth');
 const adminRoutes = require('./routes/admin');
 const clienteRoutes = require('./routes/cliente');
@@ -68,6 +69,7 @@ app.use((req, res, next) => {
 app.use(tokenCsrf);
 app.use(verificarCsrf);
 
+app.use(publicoRoutes);
 app.use(authRoutes);
 app.use(adminRoutes);
 app.use(clienteRoutes);
@@ -78,7 +80,7 @@ function destinoSeguro(req) {
   const usuario = req.session && req.session.usuario;
   return usuario
     ? { href: rutaInicial(usuario), texto: 'Volver a mi panel' }
-    : { href: '/login', texto: 'Ir al inicio de sesión' };
+    : { href: '/', texto: 'Volver al inicio' };
 }
 
 function esPeticionApi(req) {

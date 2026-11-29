@@ -1,0 +1,125 @@
+<%- include('../../../partials/admin-inicio', { titulo: 'Prospectos', activo: 'prospectos' }) %>
+
+<%
+  function claseInsigniaProspecto(estado) {
+    if (estado === 'CONVERTIDO') return 'insignia--ok';
+    if (estado === 'CONTACTADO') return 'insignia--proceso';
+    if (estado === 'DESCARTADO') return 'insignia--off';
+    return 'insignia--aviso';
+  }
+%>
+
+<section class="encabezado encabezado--accion">
+  <div>
+    <h1>Prospectos (Interesados)</h1>
+    <p>Solicitudes comerciales recibidas desde la página pública de DOVI S.A.S.</p>
+  </div>
+  <a class="boton boton--grande boton--secundario" href="/">Ver página pública</a>
+</section>
+
+<section class="metricas metricas--reporte" aria-label="Resumen de prospectos">
+  <article class="metrica metrica--compacta">
+    <p class="metrica__etiqueta">Nuevos por Contactar</p>
+    <p class="metrica__valor"><%= resumen.nuevos %></p>
+  </article>
+  <article class="metrica metrica--compacta">
+    <p class="metrica__etiqueta">Contactados</p>
+    <p class="metrica__valor"><%= resumen.contactados %></p>
+  </article>
+  <article class="metrica metrica--compacta">
+    <p class="metrica__etiqueta">Convertidos</p>
+    <p class="metrica__valor"><%= resumen.convertidos %></p>
+  </article>
+  <article class="metrica metrica--compacta">
+    <p class="metrica__etiqueta">Descartados</p>
+    <p class="metrica__valor"><%= resumen.descartados %></p>
+  </article>
+</section>
+
+<form class="filtros" method="GET" action="/admin/prospectos">
+  <label>Estado
+    <select name="estado">
+      <option value="TODOS"<%- filtroEstado === 'TODOS' ? ' selected' : '' %>>Todos (<%= resumen.total %>)</option>
+      <% estadosProspecto.forEach(function (e) { %>
+        <option value="<%= e %>"<%- filtroEstado === e ? ' selected' : '' %>><%= etiquetaEstado[e] || e %></option>
+      <% }) %>
+    </select>
+  </label>
+  <button type="submit" class="boton boton--secundario">Filtrar</button>
+  <% if (filtroEstado !== 'TODOS') { %>
+    <a class="boton boton--secundario" href="/admin/prospectos">Limpiar</a>
+  <% } %>
+</form>
+
+<section class="tarjeta">
+  <h2>Listado de interesados (<%= prospectos.length %>)</h2>
+  <div class="tabla-scroll">
+    <table class="tabla--ancha tabla-prospectos">
+      <colgroup>
+        <col><col><col><col><col><col>
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Interesado / Finca</th>
+          <th>Contacto</th>
+          <th>Servicio y Mensaje</th>
+          <th>Fecha</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (prospectos.length === 0) { %>
+          <tr><td class="vacio" colspan="6">No hay prospectos registrados con este filtro.</td></tr>
+        <% } else { prospectos.forEach(function (p) { %>
+          <tr>
+            <td class="cliente">
+              <%= p.nombre_completo %>
+              <% if (p.empresa_o_finca) { %>
+                <span class="dato-secundario"><%= p.empresa_o_finca %></span>
+              <% } %>
+              <% if (p.municipio) { %>
+                <span class="dato-secundario">Municipio: <%= p.municipio %></span>
+              <% } %>
+            </td>
+            <td>
+              <%= p.telefono %>
+              <span class="dato-secundario"><%= p.correo %></span>
+            </td>
+            <td>
+              <strong><%= p.servicio_interes || 'Sin especificar' %></strong>
+              <% if (p.mensaje) { %>
+                <span class="dato-secundario detalle__texto"><%= p.mensaje %></span>
+              <% } %>
+            </td>
+            <td><%= p.creado %></td>
+            <td>
+              <span class="insignia <%= claseInsigniaProspecto(p.estado) %>">
+                <%= etiquetaEstado[p.estado] || p.estado %>
+              </span>
+            </td>
+            <td>
+              <div class="acciones-prospecto">
+                <form class="form-estado-prospecto" method="POST" action="/admin/prospectos/<%= p.id %>/estado">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <select name="estado" aria-label="Estado de <%= p.nombre_completo %>">
+                    <% estadosProspecto.forEach(function (e) { %>
+                      <option value="<%= e %>"<%- p.estado === e ? ' selected' : '' %>><%= etiquetaEstado[e] || e %></option>
+                    <% }) %>
+                  </select>
+                  <button type="submit" class="boton boton--secundario">Guardar</button>
+                </form>
+                <a class="boton" href="<%= p.urlCrearCuenta %>">Crear cuenta</a>
+              </div>
+            </td>
+          </tr>
+        <% }); } %>
+      </tbody>
+    </table>
+  </div>
+  <div class="tarjeta__nota">
+    <span>Al pulsar "Crear cuenta", el formulario de nuevo cliente se precarga con los datos del interesado.</span>
+  </div>
+</section>
+
+<%- include('../../../partials/admin-fin') %>

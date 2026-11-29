@@ -722,3 +722,37 @@ body.portal-cliente::before {
 @media (max-width: 700px) {
   .metricas--dashboard { grid-template-columns: 1fr; }
 }
+
+/* Módulo de prospectos (Admin) */
+.tabla-prospectos col:nth-child(1) { width: 19%; }
+.tabla-prospectos col:nth-child(2) { width: 18%; }
+.tabla-prospectos col:nth-child(3) { width: 22%; }
+.tabla-prospectos col:nth-child(4) { width: 11%; }
+.tabla-prospectos col:nth-child(5) { width: 10%; }
+.tabla-prospectos col:nth-child(6) { width: 20%; }
+
+.acciones-prospecto {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.form-estado-prospecto {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.form-estado-prospecto select {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 13px;
+  color: #333;
+  background: #fff;
+  border: 1px solid #d6ddd6;
+  border-radius: 6px;
+}

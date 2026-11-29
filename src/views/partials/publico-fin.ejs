@@ -1,0 +1,56 @@
+  </main>
+
+  <footer class="l-pie">
+    <div class="l-contenedor l-pie__interior">
+      <div>
+        <strong>DOVI S.A.S.</strong>
+        <p>Gestión y prestación integral de servicios agrícolas.</p>
+      </div>
+      <div class="l-pie__enlaces">
+        <a href="/">Servicios</a>
+        <a href="/como-funciona">Cómo funciona</a>
+        <a href="/quiero-ser-cliente">Quiero ser cliente</a>
+        <a href="<%= rutaPanel || '/login' %>"><%= rutaPanel ? 'Mi panel' : 'Iniciar sesión' %></a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="contacto-flotante" data-contacto-root>
+    <div class="contacto-panel" id="panel-contacto-dovi" hidden data-contacto-panel>
+      <div class="contacto-panel__cabecera">
+        <strong>Contacto DOVI S.A.S.</strong>
+        <button type="button" class="contacto-panel__cerrar" data-contacto-cerrar aria-label="Cerrar panel de contacto">×</button>
+      </div>
+      <p class="contacto-panel__texto">¿Tienes dudas sobre cobertura o tarifas en tu finca? Escríbenos directamente.</p>
+      <% if (contacto.whatsappUrl) { %>
+        <a class="l-btn l-btn--whatsapp l-btn--ancho"
+           href="<%= contacto.whatsappUrl %>"
+           target="_blank"
+           rel="noopener noreferrer">
+          Escribir por WhatsApp
+        </a>
+      <% } %>
+      <ul class="contacto-panel__datos">
+        <% if (contacto.telefono && contacto.telUrl) { %>
+          <li>Tel: <a href="<%= contacto.telUrl %>"><%= contacto.telefono %></a></li>
+        <% } %>
+        <% if (contacto.correo && contacto.mailtoUrl) { %>
+          <li>Correo: <a href="<%= contacto.mailtoUrl %>"><%= contacto.correo %></a></li>
+        <% } %>
+      </ul>
+      <a class="contacto-panel__form" href="/quiero-ser-cliente" data-contacto-ir-form>Ir al formulario de contacto →</a>
+    </div>
+
+    <button type="button"
+            class="contacto-burbuja"
+            aria-expanded="false"
+            aria-controls="panel-contacto-dovi"
+            data-contacto-toggle>
+      <span class="contacto-burbuja__punto" aria-hidden="true"></span>
+      <span>Contáctanos</span>
+    </button>
+  </div>
+
+  <script src="/js/landing.js" defer></script>
+</body>
+</html>

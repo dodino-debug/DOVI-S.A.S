@@ -1,4 +1,5 @@
 const Notificacion = require('../models/notificacion.model');
+const Prospecto = require('../models/prospecto.model');
 const { enviarNotificacionEvento } = require('./correo');
 
 async function registrarYEnviar({ usuarioId, correo, nombre, tipo, titulo, mensaje, enlace }) {
@@ -254,6 +255,37 @@ async function notificarLaborCancelada({ laborId, motivo }) {
   }
 }
 
+async function notificarNuevoProspecto(prospectoId) {
+  try {
+    const [prospecto, admins] = await Promise.all([
+      Prospecto.buscarPorId(prospectoId),
+      Notificacion.listarAdminsActivos()
+    ]);
+    if (!prospecto || admins.length === 0) return;
+
+    const origen = prospecto.empresa_o_finca ? ` (${prospecto.empresa_o_finca})` : '';
+    const servicio = prospecto.servicio_interes ? ` — Interés: ${prospecto.servicio_interes}` : '';
+    const titulo = `Nuevo prospecto: ${prospecto.nombre_completo}`;
+    const mensaje = `${prospecto.nombre_completo}${origen} solicitó información desde la web. Tel: ${prospecto.telefono}, Correo: ${prospecto.correo}${servicio}.`;
+
+    await Promise.all(
+      admins.map((admin) =>
+        registrarYEnviar({
+          usuarioId: admin.id,
+          correo: admin.correo,
+          nombre: admin.nombre,
+          tipo: 'SISTEMA',
+          titulo,
+          mensaje,
+          enlace: '/admin/prospectos'
+        })
+      )
+    );
+  } catch (error) {
+    console.error('[NOTIFICACION][NUEVO_PROSPECTO]', error.message);
+  }
+}
+
 module.exports = {
   notificarNuevaSolicitud,
   notificarResolucionSolicitud,
@@ -261,5 +293,6 @@ module.exports = {
   notificarCuadrillaActualizada,
   notificarLaborIniciada,
   notificarLaborFinalizada,
-  notificarLaborCancelada
+  notificarLaborCancelada,
+  notificarNuevoProspecto
 };
