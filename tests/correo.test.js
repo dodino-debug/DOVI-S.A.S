@@ -117,7 +117,7 @@ describe('correo.service — Guardias de seguridad, resiliencia y plantillas', (
     assert.equal(spyErr.mock.callCount(), 1);
   });
 
-  it('envía correo HTML y texto plano con servicio Gmail y escapa HTML en funciones semánticas', async (t) => {
+  it('envía correo HTML y texto plano con servicio Gmail, escapa HTML y omite IDs internos (#<id>)', async (t) => {
     respaldarEntorno(t, {
       NODE_ENV: 'production',
       MAIL_ENABLED: 'true',
@@ -156,33 +156,198 @@ describe('correo.service — Guardias de seguridad, resiliencia y plantillas', (
     assert.ok(!enviados[0].html.includes('<script>'));
     assert.ok(enviados[0].html.includes('&lt;script&gt;'));
 
-    const r2 = await correoService.notificarCambioEstadoSolicitudCliente(
-      { nombre: 'Pedro', correo: 'pedro@finca.co' },
-      { id: 15, servicio: 'Cosecha', predio: 'Norte', fecha_deseada: '2026-12-10', accion: 'RECHAZADA', motivo: 'Sin cupo' }
-    );
+    const r2 = await correoService.notificarNuevaSolicitudAdmin({
+      id: 6,
+      cliente_nombre: 'Pedro Gómez',
+      predio: 'Hacienda Norte',
+      servicio: 'Cosecha de Palma',
+      fecha_deseada: '2026-12-10'
+    });
     assert.equal(r2.enviado, true);
-    assert.equal(enviados[1].to, 'pedro@finca.co');
-    assert.ok(enviados[1].text.includes('Sin cupo'));
+    assert.ok(enviados[1].subject.includes('Cosecha de Palma'));
 
-    const r3 = await correoService.notificarLaborAsignadaEmpleado(
+    const r3 = await correoService.notificarCambioEstadoSolicitudCliente(
+      { nombre: 'Pedro', correo: 'pedro@finca.co' },
+      { id: 15, servicio: 'Cosecha', predio: 'Norte', fecha_deseada: '2026-12-10', accion: 'APROBADA', motivo: 'Confirmado' }
+    );
+    assert.equal(r3.enviado, true);
+    assert.equal(enviados[2].to, 'pedro@finca.co');
+    assert.ok(enviados[2].text.includes('Confirmado'));
+    assert.ok(enviados[2].html.includes('Tu solicitud de servicio fue aprobada'));
+
+    const r4 = await correoService.notificarLaborAsignadaEmpleado(
       { nombre: 'Luis', correo: 'luis@campo.co' },
       { id: 8, servicio: 'Mantenimiento', predio: 'Sur', fecha_programada: '2026-12-11', hora_programada: '07:00' }
     );
-    assert.equal(r3.enviado, true);
+    assert.equal(r4.enviado, true);
 
-    const r4 = await correoService.notificarCambioLaborCliente(
+    const r5 = await correoService.notificarCambioLaborCliente(
       { nombre: 'Pedro', correo: 'pedro@finca.co' },
       { id: 8, solicitud_id: 15, servicio: 'Mantenimiento', predio: 'Sur', fecha_programada: '2026-12-11', hora_programada: '07:00' },
       'COMPLETADA'
     );
-    assert.equal(r4.enviado, true);
+    assert.equal(r5.enviado, true);
 
-    const r5 = await correoService.notificarNovedadAdmin(
-      { id: 8, servicio: 'Mantenimiento', predio: 'Sur' },
+    const r6 = await correoService.notificarNovedadAdmin(
+      { id: 8, servicio: 'Mantenimiento', predio: 'Sur', fecha_programada: '2026-12-11' },
       { comentario: 'Avance del 80%' },
       { nombre: 'Luis' }
     );
-    assert.equal(r5.enviado, true);
-    assert.equal(enviados.length, 5);
+    assert.equal(r6.enviado, true);
+    assert.equal(enviados.length, 6);
+
+    for (const correo of enviados) {
+      const textoVisibleHtml = correo.html.replace(/<[^>]+>/g, ' ');
+      assert.doesNotMatch(correo.subject, /#\d+/, `El asunto no debe exponer IDs internos: ${correo.subject}`);
+      assert.doesNotMatch(correo.text, /#\d+/, `El texto plano no debe exponer IDs internos: ${correo.text}`);
+      assert.doesNotMatch(textoVisibleHtml, /#\d+/, `El HTML no debe exponer IDs internos en ${correo.subject}`);
+    }
+  });
+
+  it('notificarBienvenidaCliente usa la URL pública de Render por defecto, incluye clave temporal y escapa HTML', async (t) => {
+    respaldarEntorno(t, {
+      NODE_ENV: 'production',
+      MAIL_ENABLED: 'true',
+      MAIL_USER: 'sasdovi67@gmail.com',
+      MAIL_PASS: 'app-password-1234',
+      APP_URL: undefined
+    });
+
+    const enviados = [];
+    mock.method(nodemailer, 'createTransport', () => ({
+      async sendMail(opciones) {
+        enviados.push(opciones);
+        return { messageId: 'ok-bienvenida' };
+      }
+    }));
+
+    const claveTemp = 'Temp<Clave>&2026!';
+    const res = await correoService.notificarBienvenidaCliente(
+      { nombre: 'Ana <b>Productora</b>', correo: 'ana@finca.co' },
+      claveTemp
+    );
+
+    assert.equal(res.enviado, true);
+    assert.equal(enviados.length, 1);
+    const correo = enviados[0];
+
+    assert.equal(correo.to, 'ana@finca.co');
+    assert.ok(correo.text.includes(claveTemp));
+    assert.ok(correo.text.includes('https://dovi-s-a-s-1nsj.onrender.com/login'));
+    assert.match(correo.text, /cambiar.*contraseña temporal.*primera vez/i);
+    assert.ok(!correo.text.includes('localhost'));
+
+    assert.ok(correo.html.includes('href="https://dovi-s-a-s-1nsj.onrender.com/login"'));
+    assert.ok(!correo.html.includes('<b>Productora</b>'));
+    assert.ok(correo.html.includes('Ana &lt;b&gt;Productora&lt;/b&gt;'));
+    assert.ok(!correo.html.includes('<Clave>'));
+    assert.ok(correo.html.includes('Temp&lt;Clave&gt;&amp;2026!'));
+  });
+
+  it('notificarBienvenidaCliente respeta APP_URL sin barras finales duplicadas y nunca registra la clave temporal en logs', async (t) => {
+    respaldarEntorno(t, {
+      NODE_ENV: 'production',
+      MAIL_ENABLED: 'true',
+      MAIL_USER: 'sasdovi67@gmail.com',
+      MAIL_PASS: 'app-password-1234',
+      APP_URL: 'https://portal.dovi.com.co///'
+    });
+
+    const enviados = [];
+    mock.method(nodemailer, 'createTransport', () => ({
+      async sendMail(opciones) {
+        enviados.push(opciones);
+        return { messageId: 'ok-custom-url' };
+      }
+    }));
+
+    const resProd = await correoService.notificarBienvenidaCliente(
+      { nombre: 'Carlos', correo: 'carlos@finca.co' },
+      'ClaveSuperSecreta99!'
+    );
+    assert.equal(resProd.enviado, true);
+    assert.ok(enviados[0].html.includes('href="https://portal.dovi.com.co/login"'));
+    assert.ok(!enviados[0].html.includes('com.co//login'));
+
+    // En desarrollo con MAIL_ENABLED=false, el log jamás debe exponer la contraseña temporal
+    process.env.NODE_ENV = 'development';
+    process.env.MAIL_ENABLED = 'false';
+    const logs = [];
+    mock.method(console, 'log', (...args) => logs.push(args.join(' ')));
+
+    const resDev = await correoService.notificarBienvenidaCliente(
+      { nombre: 'Carlos', correo: 'carlos@finca.co' },
+      'ClaveSuperSecreta99!'
+    );
+    assert.equal(resDev.enviado, false);
+    assert.equal(resDev.motivo, 'deshabilitado');
+    assert.ok(logs.length > 0);
+    assert.ok(!logs.join('\n').includes('ClaveSuperSecreta99!'));
+  });
+
+  it('notificarBienvenidaEmpleado incluye rol, clave temporal, URL /login por defecto, escape XSS, sin #<id> y sin fuga en logs', async (t) => {
+    respaldarEntorno(t, {
+      NODE_ENV: 'production',
+      MAIL_ENABLED: 'true',
+      MAIL_USER: 'sasdovi67@gmail.com',
+      MAIL_PASS: 'app-password-1234',
+      APP_URL: undefined
+    });
+
+    const enviados = [];
+    mock.method(nodemailer, 'createTransport', () => ({
+      async sendMail(opciones) {
+        enviados.push(opciones);
+        return { messageId: 'ok-empleado' };
+      }
+    }));
+
+    const claveTemp = 'Campo<Clave>&2026!';
+    const res = await correoService.notificarBienvenidaEmpleado(
+      {
+        id: 42,
+        nombre: 'Jorge <img src=x onerror=alert(1)>',
+        correo: 'jorge@dovi.co',
+        rol: 'supervisor'
+      },
+      claveTemp
+    );
+
+    assert.equal(res.enviado, true);
+    assert.equal(enviados.length, 1);
+    const correo = enviados[0];
+    const textoVisibleHtml = correo.html.replace(/<[^>]+>/g, ' ');
+
+    assert.equal(correo.to, 'jorge@dovi.co');
+    assert.ok(correo.text.includes('Supervisor'));
+    assert.ok(correo.text.includes(claveTemp));
+    assert.ok(correo.text.includes('https://dovi-s-a-s-1nsj.onrender.com/login'));
+    assert.match(correo.text, /cambiar.*contraseña temporal.*primera vez/i);
+    assert.ok(!correo.text.includes('localhost'));
+
+    assert.ok(correo.html.includes('href="https://dovi-s-a-s-1nsj.onrender.com/login"'));
+    assert.ok(correo.html.includes('Supervisor'));
+    assert.ok(!correo.html.includes('<img src=x'));
+    assert.ok(correo.html.includes('&lt;img src=x onerror=alert(1)&gt;'));
+    assert.ok(correo.html.includes('Campo&lt;Clave&gt;&amp;2026!'));
+
+    assert.doesNotMatch(correo.subject, /#\d+/);
+    assert.doesNotMatch(correo.text, /#\d+/);
+    assert.doesNotMatch(textoVisibleHtml, /#\d+/);
+
+    // En desarrollo con MAIL_ENABLED=false, nunca debe filtrar la contraseña temporal en consola
+    process.env.NODE_ENV = 'development';
+    process.env.MAIL_ENABLED = 'false';
+    const logs = [];
+    mock.method(console, 'log', (...args) => logs.push(args.join(' ')));
+
+    const resDev = await correoService.notificarBienvenidaEmpleado(
+      { nombre: 'Jorge', correo: 'jorge@dovi.co', rol: 'empleado' },
+      'SecretaEmpleado88!'
+    );
+    assert.equal(resDev.enviado, false);
+    assert.equal(resDev.motivo, 'deshabilitado');
+    assert.ok(logs.length > 0);
+    assert.ok(!logs.join('\n').includes('SecretaEmpleado88!'));
   });
 });

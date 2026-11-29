@@ -1,6 +1,7 @@
 const { validationResult } = require('express-validator');
 const Usuario = require('../models/usuario.model');
 const { claveTemporal, hashearClave } = require('../services/claves');
+const correoService = require('../services/correo.service');
 const { ETIQUETA_ROL } = require('../config/roles');
 const { esId, texto, mensajesDeError } = require('../utils/entrada');
 
@@ -102,9 +103,20 @@ async function crear(req, res, next) {
     const clave = claveTemporal();
     const hash = await hashearClave(clave);
     await Usuario.crear({ ...datos, hash });
+    const rolVisible = datos.esSupervisor ? 'supervisor' : datos.rol;
+    if (datos.rol === 'empleado') {
+      await correoService.notificarBienvenidaEmpleado(
+        {
+          nombre: datos.nombre,
+          correo: datos.correo,
+          rol: ETIQUETA_ROL[rolVisible] || 'Empleado'
+        },
+        clave
+      );
+    }
     mostrarCredenciales(
       res,
-      { nombre: datos.nombre, correo: datos.correo, rol: datos.esSupervisor ? 'supervisor' : datos.rol },
+      { nombre: datos.nombre, correo: datos.correo, rol: rolVisible },
       clave,
       'creada'
     );

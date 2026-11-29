@@ -1,6 +1,7 @@
 const nodemailer = require('nodemailer');
 
 const DOMINIOS_OMITIDOS = /\.(test|example|local)$/i;
+const URL_PUBLICA_DEFECTO = 'https://dovi-s-a-s-1nsj.onrender.com';
 
 function escaparHtml(valor) {
   return String(valor == null ? '' : valor)
@@ -19,7 +20,8 @@ function esDominioOmitido(correo) {
 }
 
 function obtenerUrlBase() {
-  return (process.env.APP_URL || '').trim().replace(/\/+$/, '');
+  const valor = (process.env.APP_URL || '').trim() || URL_PUBLICA_DEFECTO;
+  return valor.replace(/\/+$/, '');
 }
 
 function crearTransporter() {
@@ -98,7 +100,7 @@ function logDesarrollo(etiqueta, para, asunto, texto) {
   console.log('============================\n');
 }
 
-async function enviarCorreo({ para, asunto, texto, html }) {
+async function enviarCorreo({ para, asunto, texto, html, ocultarContenidoEnLog = false }) {
   const destinatario = typeof para === 'string' ? para.trim().toLowerCase() : '';
   if (!destinatario) {
     return { enviado: false, omitido: true, motivo: 'sin_destinatario' };
@@ -108,20 +110,22 @@ async function enviarCorreo({ para, asunto, texto, html }) {
     return { enviado: false, omitido: true, motivo: 'entorno_test' };
   }
 
+  const textoParaLog = ocultarContenidoEnLog ? '[Contenido sensible omitido en log]' : texto;
+
   if (esDominioOmitido(destinatario)) {
-    logDesarrollo('OMITIDO_DOMINIO_PRUEBA', destinatario, asunto, texto);
+    logDesarrollo('OMITIDO_DOMINIO_PRUEBA', destinatario, asunto, textoParaLog);
     return { enviado: false, omitido: true, motivo: 'dominio_prueba' };
   }
 
   if (process.env.MAIL_ENABLED !== 'true') {
-    logDesarrollo('SIMULADO_DESHABILITADO', destinatario, asunto, texto);
+    logDesarrollo('SIMULADO_DESHABILITADO', destinatario, asunto, textoParaLog);
     return { enviado: false, omitido: true, motivo: 'deshabilitado' };
   }
 
   const user = (process.env.MAIL_USER || '').trim();
   const pass = (process.env.MAIL_PASS || '').trim();
   if (!user || !pass) {
-    logDesarrollo('OMITIDO_SIN_CREDENCIALES', destinatario, asunto, texto);
+    logDesarrollo('OMITIDO_SIN_CREDENCIALES', destinatario, asunto, textoParaLog);
     return { enviado: false, omitido: true, motivo: 'sin_credenciales' };
   }
 
@@ -145,6 +149,110 @@ async function enviarCorreo({ para, asunto, texto, html }) {
 
 /* ---------- Funciones semánticas del dominio DOVI S.A.S. ---------- */
 
+function resolverEtiquetaRolEmpleado(empleado) {
+  if (empleado.es_supervisor === true || empleado.esSupervisor === true) {
+    return 'Supervisor';
+  }
+  const rol = typeof empleado.rol === 'string' ? empleado.rol.trim() : '';
+  if (!rol) return 'Empleado';
+  const mapa = {
+    empleado: 'Empleado',
+    supervisor: 'Supervisor'
+  };
+  return mapa[rol.toLowerCase()] || rol;
+}
+
+async function enviarBienvenidaCuenta({
+  destinatario,
+  nombre,
+  nombrePorDefecto,
+  asunto,
+  titulo,
+  descripcionCuenta,
+  rolAsignado = null,
+  contrasenaTemporal
+}) {
+  if (!destinatario || !contrasenaTemporal) {
+    return { enviado: false, omitido: true, motivo: 'sin_datos' };
+  }
+
+  const appUrl = obtenerUrlBase();
+  const loginUrl = `${appUrl}/login`;
+  const saludoNombre = nombre || nombrePorDefecto;
+  const avisoSeguridad =
+    'Por seguridad, el sistema te pedirá cambiar esta contraseña temporal por una clave personal al iniciar sesión por primera vez.';
+
+  const detalles = [
+    rolAsignado ? { etiqueta: 'Rol asignado', valor: rolAsignado } : null,
+    { etiqueta: 'Correo de acceso', valor: destinatario },
+    { etiqueta: 'Contraseña temporal', valor: contrasenaTemporal },
+    { etiqueta: 'Enlace de ingreso', valor: loginUrl }
+  ].filter(Boolean);
+
+  const texto = [
+    `Hola ${saludoNombre},`,
+    '',
+    descripcionCuenta,
+    '',
+    'Datos de acceso:',
+    ...detalles.map((d) => `- ${d.etiqueta}: ${d.valor}`),
+    '',
+    avisoSeguridad
+  ].join('\n');
+
+  const html = construirHtmlCorreo({
+    titulo,
+    saludo: `Hola ${saludoNombre},`,
+    parrafos: [descripcionCuenta, avisoSeguridad],
+    detalles,
+    ctaTexto: 'Iniciar sesión en DOVI S.A.S.',
+    ctaUrl: loginUrl
+  });
+
+  return enviarCorreo({
+    para: destinatario,
+    asunto,
+    texto,
+    html,
+    ocultarContenidoEnLog: true
+  });
+}
+
+async function notificarBienvenidaCliente(cliente, contrasenaTemporal) {
+  if (!cliente) {
+    return { enviado: false, omitido: true, motivo: 'sin_datos' };
+  }
+
+  return enviarBienvenidaCuenta({
+    destinatario: cliente.correo,
+    nombre: cliente.nombre,
+    nombrePorDefecto: 'Cliente',
+    titulo: '¡Bienvenido a la plataforma de DOVI S.A.S.!',
+    asunto: 'DOVI S.A.S. | Bienvenido — Credenciales de acceso a tu portal',
+    descripcionCuenta:
+      'Tu cuenta de cliente en la plataforma web de DOVI S.A.S. ha sido creada. Ya puedes ingresar para consultar tus predios, solicitar servicios agrícolas y hacer seguimiento a tus labores.',
+    contrasenaTemporal
+  });
+}
+
+async function notificarBienvenidaEmpleado(empleado, contrasenaTemporal) {
+  if (!empleado) {
+    return { enviado: false, omitido: true, motivo: 'sin_datos' };
+  }
+
+  return enviarBienvenidaCuenta({
+    destinatario: empleado.correo,
+    nombre: empleado.nombre,
+    nombrePorDefecto: 'Empleado',
+    titulo: '¡Bienvenido al equipo operativo de DOVI S.A.S.!',
+    asunto: 'DOVI S.A.S. | Bienvenido — Credenciales de acceso para personal de campo',
+    descripcionCuenta:
+      'Tu cuenta de acceso a la plataforma operativa de DOVI S.A.S. ha sido creada. Desde tu portal podrás consultar las labores asignadas, registrar inicio y finalización de jornada y reportar novedades en campo.',
+    rolAsignado: resolverEtiquetaRolEmpleado(empleado),
+    contrasenaTemporal
+  });
+}
+
 async function notificarNuevoProspectoAdmin(prospecto) {
   const adminEmail = (process.env.ADMIN_EMAIL || '').trim();
   if (!adminEmail || !prospecto) return { enviado: false, omitido: true, motivo: 'sin_datos' };
@@ -167,7 +275,7 @@ async function notificarNuevoProspectoAdmin(prospecto) {
     '',
     'Se registró un nuevo interesado desde la página pública de DOVI S.A.S.:',
     ...detalles.map((d) => `- ${d.etiqueta}: ${d.valor}`),
-    base ? `\nGestionar prospectos: ${base}/admin/prospectos` : ''
+    `\nGestionar prospectos: ${base}/admin/prospectos`
   ].join('\n');
 
   const html = construirHtmlCorreo({
@@ -175,8 +283,8 @@ async function notificarNuevoProspectoAdmin(prospecto) {
     saludo: 'Hola Administrador,',
     parrafos: ['Se ha registrado un nuevo prospecto interesado en los servicios de DOVI S.A.S.'],
     detalles,
-    ctaTexto: base ? 'Ver prospectos en el panel' : null,
-    ctaUrl: base ? `${base}/admin/prospectos` : null
+    ctaTexto: 'Ver prospectos en el panel',
+    ctaUrl: `${base}/admin/prospectos`
   });
 
   return enviarCorreo({ para: adminEmail, asunto, texto, html });
@@ -187,22 +295,28 @@ async function notificarNuevaSolicitudAdmin(solicitud) {
   if (!adminEmail || !solicitud) return { enviado: false, omitido: true, motivo: 'sin_datos' };
 
   const base = obtenerUrlBase();
-  const titulo = `Nueva solicitud de servicio #${solicitud.id}`;
-  const asunto = `DOVI S.A.S. | ${titulo}`;
+  const rutaSolicitud = solicitud.id
+    ? `${base}/admin/solicitudes/${solicitud.id}`
+    : `${base}/admin/solicitudes`;
+  const titulo = solicitud.servicio
+    ? `Nueva solicitud de servicio: ${solicitud.servicio}`
+    : 'Nueva solicitud de servicio';
+  const asunto = solicitud.predio
+    ? `DOVI S.A.S. | ${titulo} — ${solicitud.predio}`
+    : `DOVI S.A.S. | ${titulo}`;
   const detalles = [
-    { etiqueta: 'Solicitud', valor: `#${solicitud.id}` },
     { etiqueta: 'Cliente', valor: solicitud.cliente_nombre || solicitud.cliente },
-    { etiqueta: 'Predio', valor: solicitud.predio },
     { etiqueta: 'Servicio', valor: solicitud.servicio },
+    { etiqueta: 'Predio', valor: solicitud.predio },
     { etiqueta: 'Fecha solicitada', valor: solicitud.fecha_deseada }
   ];
 
   const texto = [
     'Hola Administrador,',
     '',
-    `El cliente ${solicitud.cliente_nombre || solicitud.cliente} creó la solicitud #${solicitud.id}:`,
-    ...detalles.map((d) => `- ${d.etiqueta}: ${d.valor}`),
-    base ? `\nRevisar solicitud: ${base}/admin/solicitudes/${solicitud.id}` : ''
+    `El cliente ${solicitud.cliente_nombre || solicitud.cliente} registró una nueva solicitud de servicio:`,
+    ...detalles.filter((d) => d && d.valor).map((d) => `- ${d.etiqueta}: ${d.valor}`),
+    `\nRevisar solicitud: ${rutaSolicitud}`
   ].join('\n');
 
   const html = construirHtmlCorreo({
@@ -210,8 +324,8 @@ async function notificarNuevaSolicitudAdmin(solicitud) {
     saludo: 'Hola Administrador,',
     parrafos: ['Se recibió una nueva solicitud de servicio pendiente de revisión.'],
     detalles,
-    ctaTexto: base ? 'Revisar solicitud' : null,
-    ctaUrl: base ? `${base}/admin/solicitudes/${solicitud.id}` : null
+    ctaTexto: 'Revisar solicitud',
+    ctaUrl: rutaSolicitud
   });
 
   return enviarCorreo({ para: adminEmail, asunto, texto, html });
@@ -223,6 +337,9 @@ async function notificarCambioEstadoSolicitudCliente(cliente, solicitud) {
   }
 
   const base = obtenerUrlBase();
+  const rutaSeguimiento = solicitud.id
+    ? `${base}/cliente/solicitudes/${solicitud.id}`
+    : `${base}/cliente/solicitudes`;
   const accion = solicitud.accion || solicitud.estado;
   const etiquetas = {
     APROBADA: 'aprobada',
@@ -230,11 +347,12 @@ async function notificarCambioEstadoSolicitudCliente(cliente, solicitud) {
     RECHAZADA: 'rechazada'
   };
   const estadoTexto = etiquetas[accion] || String(accion || '').toLowerCase();
-  const titulo = `Tu solicitud #${solicitud.id} fue ${estadoTexto}`;
-  const asunto = `DOVI S.A.S. | Solicitud #${solicitud.id} ${estadoTexto}`;
+  const titulo = `Tu solicitud de servicio fue ${estadoTexto}`;
+  const asunto = solicitud.servicio
+    ? `DOVI S.A.S. | Solicitud de ${solicitud.servicio} ${estadoTexto}`
+    : `DOVI S.A.S. | ${titulo}`;
 
   const detalles = [
-    { etiqueta: 'Solicitud', valor: `#${solicitud.id}` },
     { etiqueta: 'Servicio', valor: solicitud.servicio },
     { etiqueta: 'Predio', valor: solicitud.predio },
     { etiqueta: 'Fecha', valor: solicitud.fecha_deseada },
@@ -242,12 +360,13 @@ async function notificarCambioEstadoSolicitudCliente(cliente, solicitud) {
     solicitud.motivo ? { etiqueta: 'Motivo / Nota', valor: solicitud.motivo } : null
   ];
 
+  const fechaResumen = solicitud.fecha_deseada ? ` para el ${solicitud.fecha_deseada}` : '';
   const texto = [
     `Hola ${cliente.nombre || 'Cliente'},`,
     '',
-    `Te informamos que tu solicitud #${solicitud.id} de "${solicitud.servicio}" en ${solicitud.predio} fue ${estadoTexto}.`,
+    `Te informamos que tu solicitud de "${solicitud.servicio}" en ${solicitud.predio}${fechaResumen} fue ${estadoTexto}.`,
     solicitud.motivo ? `Motivo / Nota administrativa: ${solicitud.motivo}` : '',
-    base ? `\nVer seguimiento: ${base}/cliente/solicitudes/${solicitud.id}` : ''
+    `\nVer seguimiento: ${rutaSeguimiento}`
   ]
     .filter(Boolean)
     .join('\n');
@@ -257,8 +376,8 @@ async function notificarCambioEstadoSolicitudCliente(cliente, solicitud) {
     saludo: `Hola ${cliente.nombre || 'Cliente'},`,
     parrafos: [`Te informamos que tu solicitud de servicio fue ${estadoTexto} por el equipo de DOVI S.A.S.`],
     detalles,
-    ctaTexto: base ? 'Ver seguimiento en mi portal' : null,
-    ctaUrl: base ? `${base}/cliente/solicitudes/${solicitud.id}` : null
+    ctaTexto: 'Ver seguimiento en mi portal',
+    ctaUrl: rutaSeguimiento
   });
 
   return enviarCorreo({ para: cliente.correo, asunto, texto, html });
@@ -270,10 +389,16 @@ async function notificarLaborAsignadaEmpleado(empleado, labor) {
   }
 
   const base = obtenerUrlBase();
-  const titulo = `Labor asignada #${labor.id}: ${labor.servicio}`;
-  const asunto = `DOVI S.A.S. | ${titulo}`;
+  const rutaLabor = labor.id
+    ? `${base}/empleado/labores/${labor.id}`
+    : `${base}/empleado`;
+  const titulo = labor.servicio
+    ? `Labor asignada: ${labor.servicio}`
+    : 'Nueva labor asignada';
+  const asunto = labor.predio
+    ? `DOVI S.A.S. | ${titulo} — ${labor.predio}`
+    : `DOVI S.A.S. | ${titulo}`;
   const detalles = [
-    { etiqueta: 'Orden de labor', valor: `#${labor.id}` },
     { etiqueta: 'Servicio', valor: labor.servicio },
     { etiqueta: 'Finca / Predio', valor: labor.predio },
     { etiqueta: 'Fecha programada', valor: labor.fecha_programada },
@@ -283,9 +408,9 @@ async function notificarLaborAsignadaEmpleado(empleado, labor) {
   const texto = [
     `Hola ${empleado.nombre || 'Empleado'},`,
     '',
-    `Tienes asignada la labor #${labor.id}:`,
-    ...detalles.map((d) => `- ${d.etiqueta}: ${d.valor}`),
-    base ? `\nAbrir labor en tu portal móvil: ${base}/empleado/labores/${labor.id}` : ''
+    'Tienes asignada una nueva labor en campo:',
+    ...detalles.filter((d) => d && d.valor).map((d) => `- ${d.etiqueta}: ${d.valor}`),
+    `\nAbrir labor en tu portal móvil: ${rutaLabor}`
   ].join('\n');
 
   const html = construirHtmlCorreo({
@@ -293,8 +418,8 @@ async function notificarLaborAsignadaEmpleado(empleado, labor) {
     saludo: `Hola ${empleado.nombre || 'Empleado'},`,
     parrafos: ['Has sido asignado a una orden de labor en campo. Revisa los detalles antes de iniciar la jornada.'],
     detalles,
-    ctaTexto: base ? 'Abrir mi labor' : null,
-    ctaUrl: base ? `${base}/empleado/labores/${labor.id}` : null
+    ctaTexto: 'Abrir mi labor',
+    ctaUrl: rutaLabor
   });
 
   return enviarCorreo({ para: empleado.correo, asunto, texto, html });
@@ -306,37 +431,42 @@ async function notificarCambioLaborCliente(cliente, labor, evento) {
   }
 
   const base = obtenerUrlBase();
+  const rutaSeguimiento = labor.solicitud_id
+    ? `${base}/cliente/solicitudes/${labor.solicitud_id}`
+    : `${base}/cliente/solicitudes`;
   const clave = String(evento || '').toUpperCase();
+  const referencia = [labor.servicio, labor.predio].filter(Boolean).join(' en ');
+  const sufijo = referencia ? ` — ${referencia}` : '';
+
   const textosEvento = {
     PROGRAMADA: {
-      titulo: `Labor programada para tu solicitud #${labor.solicitud_id}`,
+      titulo: `Labor programada${sufijo}`,
       intro: 'Tu servicio ya tiene fecha, hora y cuadrilla asignadas.'
     },
     INICIADA: {
-      titulo: `Tu servicio está en proceso — Solicitud #${labor.solicitud_id}`,
+      titulo: `Tu servicio está en proceso${sufijo}`,
       intro: 'La cuadrilla de DOVI S.A.S. ya inició la ejecución de la labor en tu predio.'
     },
     COMPLETADA: {
-      titulo: `Servicio finalizado — Solicitud #${labor.solicitud_id}`,
+      titulo: `Servicio finalizado${sufijo}`,
       intro: 'La labor fue finalizada en campo. Puedes consultar el resumen y novedades en tu portal.'
     },
     CANCELADA: {
-      titulo: `Labor cancelada — Solicitud #${labor.solicitud_id}`,
+      titulo: `Labor cancelada${sufijo}`,
       intro: 'La programación de esta labor fue cancelada por administración.'
     }
   };
 
   const info = textosEvento[clave] || {
-    titulo: `Actualización de servicio — Solicitud #${labor.solicitud_id}`,
+    titulo: `Actualización de servicio${sufijo}`,
     intro: 'Hubo una actualización en el estado de tu servicio.'
   };
 
+  const fechaHora = [labor.fecha_programada, labor.hora_programada].filter(Boolean).join(' ');
   const detalles = [
-    { etiqueta: 'Solicitud', valor: `#${labor.solicitud_id}` },
-    { etiqueta: 'Orden de labor', valor: `#${labor.id}` },
     { etiqueta: 'Servicio', valor: labor.servicio },
     { etiqueta: 'Predio', valor: labor.predio },
-    { etiqueta: 'Fecha programada', valor: `${labor.fecha_programada} ${labor.hora_programada}` },
+    { etiqueta: 'Fecha programada', valor: fechaHora },
     labor.motivo ? { etiqueta: 'Motivo', valor: labor.motivo } : null
   ];
 
@@ -344,8 +474,8 @@ async function notificarCambioLaborCliente(cliente, labor, evento) {
     `Hola ${cliente.nombre || 'Cliente'},`,
     '',
     info.intro,
-    ...detalles.filter(Boolean).map((d) => `- ${d.etiqueta}: ${d.valor}`),
-    base ? `\nVer seguimiento en tiempo real: ${base}/cliente/solicitudes/${labor.solicitud_id}` : ''
+    ...detalles.filter((d) => d && d.valor).map((d) => `- ${d.etiqueta}: ${d.valor}`),
+    `\nVer seguimiento en tiempo real: ${rutaSeguimiento}`
   ].join('\n');
 
   const html = construirHtmlCorreo({
@@ -353,8 +483,8 @@ async function notificarCambioLaborCliente(cliente, labor, evento) {
     saludo: `Hola ${cliente.nombre || 'Cliente'},`,
     parrafos: [info.intro],
     detalles,
-    ctaTexto: base ? 'Ver seguimiento en tiempo real' : null,
-    ctaUrl: base ? `${base}/cliente/solicitudes/${labor.solicitud_id}` : null
+    ctaTexto: 'Ver seguimiento en tiempo real',
+    ctaUrl: rutaSeguimiento
   });
 
   return enviarCorreo({ para: cliente.correo, asunto: `DOVI S.A.S. | ${info.titulo}`, texto, html });
@@ -365,14 +495,18 @@ async function notificarNovedadAdmin(labor, novedad, empleado) {
   if (!adminEmail || !labor || !novedad) return { enviado: false, omitido: true, motivo: 'sin_datos' };
 
   const base = obtenerUrlBase();
+  const rutaLabor = labor.id
+    ? `${base}/admin/labores/${labor.id}`
+    : `${base}/admin/labores`;
   const autor = (empleado && empleado.nombre) || 'Empleado de campo';
   const comentario = typeof novedad === 'string' ? novedad : novedad.comentario;
-  const titulo = `Novedad en campo — Labor #${labor.id}`;
+  const referencia = [labor.servicio, labor.predio].filter(Boolean).join(' en ');
+  const titulo = referencia ? `Novedad en campo — ${referencia}` : 'Novedad reportada en campo';
   const asunto = `DOVI S.A.S. | ${titulo}`;
   const detalles = [
-    { etiqueta: 'Labor', valor: `#${labor.id}` },
     { etiqueta: 'Servicio', valor: labor.servicio },
     { etiqueta: 'Predio', valor: labor.predio },
+    labor.fecha_programada ? { etiqueta: 'Fecha programada', valor: labor.fecha_programada } : null,
     { etiqueta: 'Reportado por', valor: autor },
     { etiqueta: 'Novedad', valor: comentario }
   ];
@@ -380,9 +514,9 @@ async function notificarNovedadAdmin(labor, novedad, empleado) {
   const texto = [
     'Hola Administrador,',
     '',
-    `${autor} registró una novedad de campo en la labor #${labor.id}:`,
-    ...detalles.map((d) => `- ${d.etiqueta}: ${d.valor}`),
-    base ? `\nVer detalle de la labor: ${base}/admin/labores/${labor.id}` : ''
+    `${autor} registró una novedad de campo:`,
+    ...detalles.filter((d) => d && d.valor).map((d) => `- ${d.etiqueta}: ${d.valor}`),
+    `\nVer detalle de la labor: ${rutaLabor}`
   ].join('\n');
 
   const html = construirHtmlCorreo({
@@ -390,8 +524,8 @@ async function notificarNovedadAdmin(labor, novedad, empleado) {
     saludo: 'Hola Administrador,',
     parrafos: ['Se ha registrado una nueva novedad de avance desde el portal móvil de campo.'],
     detalles,
-    ctaTexto: base ? 'Ver detalle de la labor' : null,
-    ctaUrl: base ? `${base}/admin/labores/${labor.id}` : null
+    ctaTexto: 'Ver detalle de la labor',
+    ctaUrl: rutaLabor
   });
 
   return enviarCorreo({ para: adminEmail, asunto, texto, html });
@@ -422,12 +556,14 @@ async function enviarRecuperacionClave({ para, nombre, enlace, minutos }) {
     ctaUrl: enlace
   });
 
-  return enviarCorreo({ para, asunto, texto, html });
+  return enviarCorreo({ para, asunto, texto, html, ocultarContenidoEnLog: true });
 }
 
 module.exports = {
   enviarCorreo,
   esDominioOmitido,
+  notificarBienvenidaCliente,
+  notificarBienvenidaEmpleado,
   notificarNuevoProspectoAdmin,
   notificarNuevaSolicitudAdmin,
   notificarCambioEstadoSolicitudCliente,

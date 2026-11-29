@@ -2,6 +2,7 @@ const { validationResult } = require('express-validator');
 const Cliente = require('../models/cliente.model');
 const Finca = require('../models/finca.model');
 const { claveTemporal, hashearClave } = require('../services/claves');
+const correoService = require('../services/correo.service');
 const { ETIQUETA_ROL } = require('../config/roles');
 const { esId, texto, mensajesDeError } = require('../utils/entrada');
 
@@ -62,6 +63,10 @@ async function crear(req, res, next) {
     const clave = claveTemporal();
     const hash = await hashearClave(clave);
     const id = await Cliente.crear({ ...datos, hash });
+    await correoService.notificarBienvenidaCliente(
+      { nombre: datos.nombre, correo: datos.correo },
+      clave
+    );
     mostrarCredenciales(res, datos, clave, id);
   } catch (error) {
     if (error.code === '23505') return mostrarForm(res, 400, cliente, [MENSAJE_DUPLICADO]);
